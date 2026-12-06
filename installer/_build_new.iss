@@ -13,7 +13,7 @@
 #endif
 
 #define MyAppName "转写助手"
-#define MyAppVersion "2.1"
+#define MyAppVersion "2.2"
 #define MyAppPublisher "旦史独支"
 #define MyAppExeName "转写助手.exe"
 #define AppId "{{5F3B9C21-7E4A-4C8B-9D16-2A8E6F0B7C34}"

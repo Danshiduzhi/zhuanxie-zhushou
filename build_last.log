@@ -1,0 +1,144 @@
+114 INFO: PyInstaller: 6.22.2, contrib hooks: 2026.6
+114 INFO: Python: 3.12.10
+143 INFO: Platform: Windows-11-10.0.26200-SP0
+143 INFO: Python environment: C:\Users\35399\AppData\Local\Programs\Python\Python312
+3457 INFO: Module search paths (PYTHONPATH):
+['F:\\deepseek YUJIAN\\转写z.code',
+ 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\python312.zip',
+ 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\DLLs',
+ 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib',
+ 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312',
+ 'C:\\Users\\35399\\AppData\\Roaming\\Python\\Python312\\site-packages',
+ 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages',
+ 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\win32',
+ 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\win32\\lib',
+ 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\pythonwin',
+ 'F:\\deepseek YUJIAN\\转写z.code']
+4268 INFO: Appending 'binaries' from .spec
+4269 INFO: Appending 'datas' from .spec
+4270 INFO: checking Analysis
+4320 INFO: Building because excludes changed
+4320 INFO: Looking for Python shared library...
+4321 INFO: Using Python shared library: C:\Users\35399\AppData\Local\Programs\Python\Python312\python312.dll
+4321 INFO: Running Analysis Analysis-00.toc
+4321 INFO: Target bytecode optimization level: 0
+4321 INFO: Initializing module dependency graph...
+4322 INFO: Initializing module graph hook caches...
+4335 INFO: Analyzing modules for base_library.zip ...
+5219 INFO: Processing standard module hook 'hook-encodings.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks'
+5695 INFO: Processing standard module hook 'hook-math.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks'
+6448 INFO: Processing standard module hook 'hook-pickle.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks'
+7078 INFO: Processing standard module hook 'hook-heapq.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks'
+7390 INFO: Caching module dependency graph...
+7431 INFO: Analyzing F:\deepseek YUJIAN\转写z.code\app.py
+7688 INFO: Processing standard module hook 'hook-webbrowser.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks'
+7969 INFO: Processing standard module hook 'hook-_ctypes.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks'
+8110 INFO: Processing standard module hook 'hook-multiprocessing.util.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks'
+8160 INFO: Processing standard module hook 'hook-xml.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks'
+8584 INFO: Processing standard module hook 'hook-numpy.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks'
+8808 INFO: Processing pre-safe-import-module hook 'hook-typing_extensions.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+8809 INFO: SetuptoolsInfo: initializing cached setuptools info...
+9554 INFO: Processing standard module hook 'hook-platform.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks'
+9672 INFO: Processing standard module hook 'hook-sysconfig.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks'
+10558 INFO: Processing standard module hook 'hook-difflib.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks'
+10825 INFO: Processing standard module hook 'hook-psutil.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+11067 INFO: Processing standard module hook 'hook-charset_normalizer.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+11348 INFO: Processing pre-safe-import-module hook 'hook-tensorflow.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\pre_safe_import_module'
+11683 INFO: Processing standard module hook 'hook-urllib3.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+11758 INFO: Processing pre-safe-import-module hook 'hook-backports.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+11759 INFO: Setuptools: 'backports' appears to be a full setuptools-vendored copy - creating alias to 'setuptools._vendor.backports'!
+11763 INFO: Processing standard module hook 'hook-setuptools.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks'
+11774 INFO: Processing pre-safe-import-module hook 'hook-distutils.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+11793 INFO: Processing pre-safe-import-module hook 'hook-jaraco.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+11794 INFO: Setuptools: 'jaraco' appears to be a full setuptools-vendored copy - creating alias to 'setuptools._vendor.jaraco'!
+11801 INFO: Processing pre-safe-import-module hook 'hook-more_itertools.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+11802 INFO: Setuptools: 'more_itertools' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.more_itertools'!
+12015 INFO: Processing pre-safe-import-module hook 'hook-packaging.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+12188 INFO: Processing standard module hook 'hook-setuptools._vendor.jaraco.text.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks'
+12189 INFO: Processing pre-safe-import-module hook 'hook-importlib_resources.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+12452 INFO: Processing pre-safe-import-module hook 'hook-tomli.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+12452 INFO: Setuptools: 'tomli' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.tomli'!
+12798 INFO: Processing pre-safe-import-module hook 'hook-wheel.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+12799 INFO: Setuptools: 'wheel' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.wheel'!
+13080 INFO: Processing standard module hook 'hook-certifi.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+13123 INFO: Processing standard module hook 'hook-cryptography.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+14548 INFO: hook-cryptography: cryptography does not seem to be using dynamically linked OpenSSL.
+15043 INFO: Processing standard module hook 'hook-sqlite3.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks'
+15433 INFO: Processing standard module hook 'hook-pydantic.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+15950 INFO: Processing standard module hook 'hook-rich.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+16446 INFO: Processing standard module hook 'hook-pygments.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks'
+18248 INFO: Processing standard module hook 'hook-zoneinfo.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+19788 INFO: Processing standard module hook 'hook-PIL.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks'
+19861 INFO: Processing standard module hook 'hook-PIL.Image.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks'
+20237 INFO: Processing standard module hook 'hook-xml.etree.cElementTree.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks'
+20369 INFO: Processing standard module hook 'hook-PIL.ImageFilter.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks'
+20739 INFO: Processing standard module hook 'hook-jinja2.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+21644 INFO: Processing standard module hook 'hook-soundfile.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+21908 INFO: Processing standard module hook 'hook-anyio.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+22867 INFO: Processing standard module hook 'hook-fsspec.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+23375 INFO: Processing standard module hook 'hook-lz4.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+23633 INFO: Processing standard module hook 'hook-av.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+24269 INFO: Processing standard module hook 'hook-onnxruntime.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+25284 INFO: Processing pre-safe-import-module hook 'hook-importlib_metadata.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+25285 INFO: Setuptools: 'importlib_metadata' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.importlib_metadata'!
+25303 INFO: Processing standard module hook 'hook-setuptools._vendor.importlib_metadata.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks'
+25321 INFO: Processing pre-safe-import-module hook 'hook-zipp.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+25321 INFO: Setuptools: 'zipp' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.zipp'!
+25369 INFO: Processing standard module hook 'hook-docx.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+25452 INFO: Processing standard module hook 'hook-lxml.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+25735 INFO: Processing standard module hook 'hook-lxml.etree.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+26057 INFO: Processing standard module hook 'hook-cv2.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+26553 INFO: Processing standard module hook 'hook-shapely.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+26682 INFO: Processing standard module hook 'hook-webview.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\webview\\__pyinstaller'
+27351 INFO: Processing standard module hook 'hook-mako.codegen.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+27556 INFO: Processing pre-safe-import-module hook 'hook-gi.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+27647 INFO: Processing standard module hook 'hook-clr.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\pythonnet\\_pyinstaller'
+27686 INFO: Processing standard module hook 'hook-clr_loader.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+27758 INFO: Processing standard module hook 'hook-pycparser.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+28139 INFO: Analyzing hidden import 'ctranslate2.converters.eole_ct2'
+28146 INFO: Processing module hooks (post-graph stage)...
+28391 INFO: Processing standard module hook 'hook-pytest.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+28666 INFO: Processing standard module hook 'hook-py.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+29899 INFO: Processing standard module hook 'hook-lxml.isoschematron.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+29959 WARNING: Hidden import "pycparser.lextab" not found!
+29960 WARNING: Hidden import "pycparser.yacctab" not found!
+30489 INFO: Processing standard module hook 'hook-PIL.SpiderImagePlugin.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks'
+31853 INFO: Processing standard module hook 'hook-lxml.objectify.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+31854 INFO: Processing standard module hook 'hook-tzdata.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+32308 INFO: Performing binary vs. data reclassification (858 entries)
+32496 INFO: Looking for ctypes DLLs
+32587 INFO: Analyzing run-time hooks ...
+32598 INFO: Including run-time hook 'pyi_rth_inspect.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+32600 INFO: Including run-time hook 'pyi_rth_pkgutil.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+32601 INFO: Including run-time hook 'pyi_rth_multiprocessing.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+32603 INFO: Including run-time hook 'pyi_rth_setuptools.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+32605 INFO: Including run-time hook 'pyi_rth_cryptography_openssl.py' from 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\rthooks'
+32657 INFO: Creating base_library.zip...
+32674 INFO: Looking for dynamic libraries
+36598 INFO: Extra DLL search directories (AddDllDirectory): ['C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\numpy.libs', 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\ctranslate2', 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\ctranslate2/../_rocm_sdk_core/bin', 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\torch\\lib', 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\cv2\\../../x64/vc17/bin', 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\shapely.libs', 'C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\av.libs']
+36598 INFO: Extra DLL search directories (PATH): ['C:\\Users\\35399\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\cv2\\../../x64/vc17/bin']
+38280 INFO: Warnings written to F:\deepseek YUJIAN\转写z.code\build\转写助手\warn-转写助手.txt
+38442 INFO: Graph cross-reference written to F:\deepseek YUJIAN\转写z.code\build\转写助手\xref-转写助手.html
+38500 INFO: checking PYZ
+38538 INFO: Building because toc changed
+38538 INFO: Building PYZ (ZlibArchive) F:\deepseek YUJIAN\转写z.code\build\转写助手\PYZ-00.pyz
+39908 INFO: Building PYZ (ZlibArchive) F:\deepseek YUJIAN\转写z.code\build\转写助手\PYZ-00.pyz completed successfully.
+39941 INFO: checking PKG
+39942 INFO: Building because F:\deepseek YUJIAN\转写z.code\build\转写助手\PYZ-00.pyz changed
+39942 INFO: Building PKG (CArchive) 转写助手.pkg
+39982 INFO: Building PKG (CArchive) 转写助手.pkg completed successfully.
+39983 INFO: Bootloader C:\Users\35399\AppData\Local\Programs\Python\Python312\Lib\site-packages\PyInstaller\bootloader\Windows-64bit-intel\runw.exe
+39983 INFO: checking EXE
+40001 INFO: Rebuilding EXE-00.toc because pkg is more recent
+40001 INFO: Building EXE from EXE-00.toc
+40002 INFO: Copying bootloader EXE to F:\deepseek YUJIAN\转写z.code\build\转写助手\转写助手.exe
+40071 INFO: Copying icon to EXE
+40117 INFO: Copying 0 resources to EXE
+40117 INFO: Embedding manifest in EXE
+40170 INFO: Appending PKG archive to EXE
+40281 INFO: Fixing EXE headers
+40619 INFO: Building EXE from EXE-00.toc completed successfully.
+40628 INFO: checking COLLECT
+40653 INFO: Building COLLECT COLLECT-00.toc
+42287 INFO: Building COLLECT COLLECT-00.toc completed successfully.
+42305 INFO: Build complete! The results are available in: F:\deepseek YUJIAN\转写z.code\dist_new
