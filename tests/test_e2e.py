@@ -110,13 +110,28 @@ def main():
         check("产出目录存在", bool(outs.get("folder")) and Path(outs["folder"]).is_dir())
 
         print("\n[取消流程]")
-        # 长音频才能稳定落在"运行中"; 没给长文件就退化为快速取消
+        # 处理变快后短音频可能在取消前就结束; 没给长文件就现场生成一段 10 分钟音频,
+        # 保证取消能稳定落在"运行中"
         long_audio = Path(sys.argv[2]) if len(sys.argv) > 2 else None
-        cancel_src = long_audio if (long_audio and long_audio.exists()) else AUDIO
+        cancel_wait = 4.0
+        if long_audio and long_audio.exists():
+            cancel_src = long_audio
+        else:
+            cancel_src = tmp / "cancel_long.wav"
+            ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
+            try:
+                subprocess.run(
+                    [ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+                     "-stream_loop", "60", "-i", str(AUDIO), "-t", "600",
+                     "-ac", "1", "-ar", "16000", str(cancel_src)],
+                    check=True, stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL)
+            except Exception:
+                cancel_src, cancel_wait = AUDIO, 0.2
         print(f"  文件: {cancel_src}")
         added2 = http("/api/tasks", {"paths": [str(cancel_src)]}, token)["added"]
         tid2 = added2[0]["id"]
-        time.sleep(4.0 if cancel_src is not AUDIO else 1.0)
+        time.sleep(cancel_wait)
         http(f"/api/tasks/{tid2}/cancel", {}, token)
         canceled = False
         for _ in range(60):

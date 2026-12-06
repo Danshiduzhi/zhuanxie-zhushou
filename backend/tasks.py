@@ -46,7 +46,9 @@ class Worker:
         self.settings = settings
         self.on_settings_saved = on_settings_saved
         self.log = applog.get()
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
+        self._wake_evt = threading.Event()
+        self._last_progress_save = 0.0
         self._tasks = load_json(dirs["tasks"], [])
         for t in self._tasks:
             t.setdefault("is_copy", False)
@@ -87,10 +89,11 @@ class Worker:
             return [dict(t) for t in self._tasks]
 
     def get_task(self, task_id: str):
-        for t in self._tasks:
-            if t["id"] == task_id:
-                return t
-        return None
+        with self._lock:
+            for t in self._tasks:
+                if t["id"] == task_id:
+                    return t
+            return None
 
     def add_paths(self, paths: list[str], is_copy: bool = False) -> list[dict]:
         added = []
@@ -169,16 +172,28 @@ class Worker:
             now = time.time()
             if now - last["t"] > 0.4 or p >= 1:
                 last["t"] = now
-                self._update(task, progress=base + max(0.0, min(1.0, p)) * span,
-                             save=True)
+                self._advance(task,
+                              base + max(0.0, min(1.0, p)) * span)
         return cb
 
-    def _bump(self, task, value: float):
-        """只增不减地推进进度(供心跳使用, 避免与真实回调互相覆盖)"""
+    def _advance(self, task, value: float):
+        """只增不减地推进进度, 避免心跳估算与真实回调互相覆盖造成倒退
+
+        中间进度只改内存, 落盘按 2 秒节流 —— 界面读的是内存值不受影响,
+        而长时间转写不再每 0.4 秒重写一次 tasks.json(状态/阶段变化仍立即落盘)。
+        """
         with self._lock:
-            if value > (task.get("progress") or 0):
-                task["progress"] = round(min(0.99, value), 3)
+            if value <= (task.get("progress") or 0):
+                return
+            task["progress"] = round(min(0.99, value), 3)
+            now = time.time()
+            if now - self._last_progress_save >= 2.0:
+                self._last_progress_save = now
                 self._save()
+
+    def _bump(self, task, value: float):
+        """心跳用: 在 99% 以内单调推进"""
+        self._advance(task, value)
 
     def _heartbeat(self, task, base: float, span: float, est_seconds: float,
                    stop: threading.Event):
@@ -200,8 +215,10 @@ class Worker:
 
     def stop(self):
         self._stop = True
+        self._wake_evt.set()
 
     def _wake(self):
+        self._wake_evt.set()
         self.start()
 
     def _loop(self):
@@ -213,7 +230,8 @@ class Worker:
                         task = t
                         break
             if task is None:
-                time.sleep(1)
+                self._wake_evt.wait(1.0)   # 新任务入队时立即唤醒, 不再空等一秒
+                self._wake_evt.clear()
                 continue
             try:
                 self._run(task)
@@ -226,9 +244,9 @@ class Worker:
 
     def _finalize_canceled(self, task):
         failed_stage = task.get("cancel_stage") or task.get("stage") or "处理"
+        self._cleanup_intermediate(task)
         self._update(task, status="canceled", stage="已取消",
                      error=f"已在「{failed_stage}」阶段取消")
-        self._cleanup_intermediate(task)
         self.log.info("任务已取消: %s", task.get("video"))
 
     def _run(self, task: dict):
@@ -268,7 +286,8 @@ class Worker:
             meta.update({k: v for k, v in cached["meta"].items() if k != "model"})
             meta["model"] = cache_key
             meta["duration"] = total
-            self._update(task, stage="转写复用", progress=1.0)
+            # 只推进到转写结束位置(70%), 后面还有校对/总结/文档, 不能提前显示 100%
+            self._update(task, stage="转写复用", progress=0.70)
             self.log.info("复用转写缓存: %s", stem)
         else:
             # 1. 提取音频 (进度 3% ~ 8%)
@@ -318,10 +337,19 @@ class Worker:
                     self.log.warning("GPU 显存不足, 回退 CPU: %s", str(e)[:120])
                     meta["gpu_fallback"] = "显存不足, 已回退 CPU"
                     device, compute, batch = "cpu", "int8", 0
+                    # 缓存键必须反映真实执行设备, 否则下次启动会把 CPU 结果当成 GPU 结果
+                    cache_key = f"{model_name}({device})"
                     cpu_threads = max(2, (os.cpu_count() or 4) - 2)
                     model = engine.load_model(model_name, "cpu", "int8",
                                               local_dir=self._models_dir(),
                                               cpu_threads=cpu_threads)
+                    # 原来的心跳按 GPU 速度估算, 回退后重新按 CPU 速度推进
+                    stop_hb.set()
+                    stop_hb = threading.Event()
+                    cpu_est = max(8.0, float(meta.get("duration") or 0) / 1.2)
+                    threading.Thread(target=self._heartbeat,
+                                     args=(task, 0.08, 0.62, cpu_est, stop_hb),
+                                     daemon=True).start()
                     segments, total = engine.transcribe(
                         wav, model, tr.get("language", "zh"),
                         tr.get("hotwords", ""), cb, batch_size=0)
@@ -380,9 +408,12 @@ class Worker:
                                  "text": seg["text"][:80],
                                  "source": "语音置信度低"})
         for d in llm_doubts:
-            t = d.split("]", 1)[0].strip() if d.startswith("[") else ""
-            txt = d.split("]", 1)[1].strip() if d.startswith("[") else d
-            doubtful.append({"t": t.lstrip("["), "text": txt[:80], "source": "AI校对"})
+            if d.startswith("[") and "]" in d:
+                t, txt = d[1:].split("]", 1)
+            else:
+                t, txt = "", d
+            doubtful.append({"t": t.strip(), "text": txt.strip()[:80],
+                             "source": "AI校对"})
 
         # 转写稿 txt
         lines = [f"# 转录稿: {stem}", f"视频: {meta.get('video')}",
@@ -421,13 +452,15 @@ class Worker:
 
         srt = docgen.build_srt(segments, total, out_dir / f"{stem}.srt")
 
-        task["outputs"] = {"record": str(rec), "audio": str(mp3),
+        task["outputs"] = {"record": str(rec),
+                           "audio": str(mp3) if Path(mp3).exists() else None,
                            "summary": str(sum_doc) if sum_doc else None,
                            "srt": str(srt), "txt": str(txt_path),
                            "folder": str(out_dir)}
         task["doubtful"] = doubtful
-        self._update(task, status="done", stage=STAGES[6], progress=1.0, meta=meta)
+        # 先清理再落盘: 避免任务结束后 tasks.json 仍指向已删除的 mp3/上传副本
         self._cleanup_intermediate(task)
+        self._update(task, status="done", stage=STAGES[6], progress=1.0, meta=meta)
         self.log.info("转写完成: %s -> %s", stem, out_dir)
 
     def _cleanup_intermediate(self, task):
@@ -444,12 +477,16 @@ class Worker:
         if keep:
             return
         outs = task.get("outputs") or {}
-        mp3 = outs.get("audio")
-        if mp3 and Path(mp3).exists():
+        # 按规范名推导 mp3, 这样取消在生成 outputs 之前也能清掉中间音频
+        mp3 = (self.dir_out / stem / f"{stem}_音频.mp3") if stem else None
+        if mp3 and mp3.exists():
             try:
-                Path(mp3).unlink()
+                mp3.unlink()
             except OSError:
                 pass
+        if outs:
+            outs["audio"] = None
+            task["outputs"] = outs
         if task.get("is_copy"):
             vp = Path(task.get("video_path", ""))
             try:
@@ -457,8 +494,6 @@ class Worker:
                     vp.unlink()
             except OSError:
                 pass
-            outs["audio"] = None
-            task["outputs"] = outs
 
 
 def _segments_text(segments: list, total: float) -> str:

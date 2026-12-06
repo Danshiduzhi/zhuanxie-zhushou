@@ -2,6 +2,7 @@
 """日志: 写文件 + 保留最近一份轮转, 供界面"查看日志"和用户排错"""
 import logging
 import logging.handlers
+import os
 from pathlib import Path
 
 _LOGGER = None
@@ -39,11 +40,19 @@ def get() -> logging.Logger:
 
 
 def tail(log_file: Path, lines: int = 200) -> str:
-    """读日志尾部, 界面用"""
+    """读日志尾部, 界面用; 只读文件末尾 256 KB, 不把整个日志载入内存"""
     if not log_file.exists():
         return ""
     try:
-        with open(log_file, "r", encoding="utf-8", errors="replace") as f:
-            return "".join(f.readlines()[-lines:])
+        with open(log_file, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            size = f.tell()
+            read = min(size, 256 * 1024)
+            f.seek(size - read)
+            data = f.read()
+        parts = data.decode("utf-8", "replace").splitlines()
+        if read < size and parts:
+            parts = parts[1:]       # 起始位置可能落在半行, 丢掉残行
+        return "\n".join(parts[-lines:]) + ("\n" if parts else "")
     except Exception as e:
         return f"读取日志失败: {e}"

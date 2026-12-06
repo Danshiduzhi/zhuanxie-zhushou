@@ -4,15 +4,17 @@
 运行: python tests/test_core.py
 """
 import json
+import shutil
 import sys
 import tempfile
+import types
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from backend import config, docgen, engine, naming, proofread  # noqa: E402
-from backend.tasks import _is_oom, _norm_created  # noqa: E402
+from backend import config, docgen, engine, naming, paths, proofread  # noqa: E402
+from backend.tasks import Worker, _is_oom, _norm_created  # noqa: E402
 
 PASS, FAIL = [], []
 
@@ -66,6 +68,23 @@ def test_tasks_helpers():
     check("非 OOM 不误判", _is_oom(RuntimeError("file not found")) is False)
 
 
+def test_json_atomic_and_progress():
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "tasks.json"
+        naming.save_json(p, {"a": 1})
+        check("JSON 落盘可读回", naming.load_json(p) == {"a": 1})
+        check("不残留临时文件", not p.with_name(p.name + ".tmp").exists())
+
+        worker = Worker(paths.ensure(Path(d)), config.default_settings())
+        task = {"progress": 0.5}
+        worker._advance(task, 0.4)
+        check("进度不倒退", task["progress"] == 0.5, str(task["progress"]))
+        worker._advance(task, 0.6)
+        check("进度正常前进", task["progress"] == 0.6, str(task["progress"]))
+        worker._advance(task, 1.0)
+        check("处理中进度封顶 99%", task["progress"] == 0.99, str(task["progress"]))
+
+
 def test_proofread():
     segs = [{"start": 0, "end": 2, "text": "第一行", "doubt": False},
             {"start": 2, "end": 4, "text": "第二行", "doubt": True},
@@ -81,6 +100,11 @@ def test_proofread():
     check("分块非空且总量守恒", sum(len(c) for c in chunks) == 50, str(len(chunks)))
     parts = proofread._split_by_chars("a" * 100 + "\n" + "b" * 100, 120)
     check("长文切分", len(parts) >= 2, str(len(parts)))
+
+    body, doubts = proofread._parse_corrected(
+        "[00:01] 正文\n【存疑清单】\n[00:05] 这里听不清\n无")
+    check("校对正文保留", body == "[00:01] 正文", body)
+    check("存疑时间戳保留", doubts == ["[00:05] 这里听不清"], str(doubts))
 
 
 def test_pick_tier():
@@ -125,10 +149,82 @@ def test_docgen():
         check("srt 时间格式", "00:00:00.000 --> 00:00:02.500" in content, content[:60])
         check("srt 文本", "你好" in content and "世界" in content)
 
+        # 毫秒四舍五入不能出现 60.000
+        docgen.build_srt([{"start": 59.9994, "end": 60.0, "text": "x"}], 61,
+                         out)
+        content = out.read_text(encoding="utf-8")
+        check("srt 跨分钟时间正确", "00:00:59.999 --> 00:01:00.000" in content,
+              content[:60])
+
+
+def test_model_cache():
+    class FakeWhisper:
+        created = 0
+
+        def __init__(self, *args, **kwargs):
+            type(self).created += 1
+
+    fake = types.ModuleType("faster_whisper")
+    fake.WhisperModel = FakeWhisper
+    old = sys.modules.get("faster_whisper")
+    sys.modules["faster_whisper"] = fake
+    engine.clear_model_cache()
+    try:
+        a = engine.load_model("large-v3", "cpu", "int8", cpu_threads=4)
+        b = engine.load_model("large-v3", "cpu", "int8", cpu_threads=4)
+        check("同配置模型复用", a is b and FakeWhisper.created == 1,
+              str(FakeWhisper.created))
+        c = engine.load_model("large-v3", "cpu", "int8", cpu_threads=2)
+        check("不同线程数另建模型", c is not a and FakeWhisper.created == 2,
+              str(FakeWhisper.created))
+    finally:
+        engine.clear_model_cache()
+        if old is None:
+            sys.modules.pop("faster_whisper", None)
+        else:
+            sys.modules["faster_whisper"] = old
+
+
+def test_cleanup():
+    with tempfile.TemporaryDirectory() as d:
+        dirs = paths.ensure(Path(d))
+        worker = Worker(dirs, config.default_settings())
+        worker.settings["output"]["keep_source"] = False
+        stem = "2026-01-01_00-00_test"
+        wav = Path(dirs["audio"]) / f"{stem}.wav"
+        wav.write_bytes(b"wav")
+        out = Path(dirs["docs"]) / stem
+        out.mkdir(parents=True)
+        mp3 = out / f"{stem}_音频.mp3"
+        mp3.write_bytes(b"mp3")
+        task = {"stem": stem, "outputs": {"audio": str(mp3)}, "is_copy": False}
+        worker._cleanup_intermediate(task)
+        check("清理中间 wav", not wav.exists())
+        check("不保留时不删源文件但删 mp3", not mp3.exists())
+        check("清理后不再暴露音频", task["outputs"]["audio"] is None)
+
+
+def test_extract_audio():
+    src = ROOT / "testdata" / "speech.wav"
+    ffmpeg = engine.ffmpeg_path()
+    if not src.exists() or not (Path(ffmpeg).exists() or shutil.which(ffmpeg)):
+        print("  skip 无测试音频或 ffmpeg")
+        return
+    with tempfile.TemporaryDirectory() as d:
+        wav, mp3 = Path(d) / "a.wav", Path(d) / "a.mp3"
+        seen = []
+        dur, name = engine.extract_audio(src, wav, mp3, progress_cb=seen.append)
+        check("单次解码产出 wav", wav.exists() and wav.stat().st_size > 0)
+        check("单次解码产出 mp3", mp3.exists() and mp3.stat().st_size > 0)
+        check("返回时长", dur > 0, str(dur))
+        check("进度收尾到 1", bool(seen) and seen[-1] == 1.0, str(seen[-3:]))
+        check("进度单调", all(b >= a for a, b in zip(seen, seen[1:])), str(seen[:8]))
+
 
 def main():
     for fn in (test_naming, test_config, test_tasks_helpers,
-               test_proofread, test_pick_tier, test_docgen):
+               test_json_atomic_and_progress, test_proofread, test_pick_tier,
+               test_model_cache, test_cleanup, test_docgen, test_extract_audio):
         print(f"\n[{fn.__name__}]")
         fn()
     print(f"\n通过 {len(PASS)} 项, 失败 {len(FAIL)} 项")

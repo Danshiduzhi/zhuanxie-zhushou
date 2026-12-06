@@ -237,7 +237,11 @@ async function refresh(force = false) {
     polling = false;
   }
 }
-setInterval(refresh, 1200);
+// 窗口不可见时暂停轮询, 回到前台立即刷一次
+setInterval(() => { if (!document.hidden) refresh(); }, 1200);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refresh(true);
+});
 refresh(true);
 
 /* ---------- 渲染 ---------- */
@@ -270,6 +274,20 @@ function splitStem(stem, fallbackName) {
   return { time: "", label: stem };
 }
 
+/** 卡片副标题: 阶段/百分比/文件名, 重建与原地补丁共用同一逻辑 */
+function subText(t, pct) {
+  const status = t.status || "queued";
+  const parts = [];
+  if (status === "running") parts.push(`${t.stage || ""} ${pct}%`);
+  else if (status === "done") parts.push((t.meta || {}).model || "已完成");
+  else if (status === "failed") parts.push("处理失败");
+  else if (status === "canceled") parts.push("已取消");
+  else if (status === "interrupted") parts.push("程序中断，可重试");
+  else parts.push("排队中");
+  if (t.meta && t.meta.video && status !== "done") parts.push(t.meta.video);
+  return parts.join(" · ");
+}
+
 function taskCard(t) {
   const { time, label } = splitStem(t.stem, t.video);
   const pct = Math.round((t.progress || 0) * 100);
@@ -282,14 +300,7 @@ function taskCard(t) {
   if (time) chips.push(`<span class="chip time">${escapeHtml(time)}</span>`);
   if (dur) chips.push(`<span class="chip">${dur}</span>`);
 
-  const subParts = [];
-  if (status === "running") subParts.push(`${t.stage || ""} ${pct}%`);
-  else if (status === "done") subParts.push((t.meta || {}).model || "已完成");
-  else if (status === "failed") subParts.push("处理失败");
-  else if (status === "canceled") subParts.push("已取消");
-  else if (status === "interrupted") subParts.push("程序中断，可重试");
-  else subParts.push("排队中");
-  if (t.meta && t.meta.video && status !== "done") subParts.push(t.meta.video);
+  const subParts = [subText(t, pct)];
 
   const actions = [];
   if (status === "done") {
@@ -311,7 +322,7 @@ function taskCard(t) {
     `<button class="doubt-chip" data-act="play" data-id="${t.id}" data-t="${escapeHtml(d.t)}">` +
     `<span class="t">${escapeHtml(d.t)}</span>${escapeHtml(d.text)}</button>`).join("");
 
-  return `<div class="task">
+  return `<div class="task" data-id="${escapeHtml(t.id)}">
     <div class="task-top">
       <div class="status-dot ${status}"><svg><use href="#${icon}"/></svg></div>
       <div class="task-main">
@@ -346,6 +357,9 @@ function editingSettings() {
     (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT");
 }
 
+let lastActiveSig = "";
+let lastDoneSig = "";
+
 function renderAll() {
   const tasks = (state.tasks || []).slice();
   const active = tasks.filter((t) => t.status !== "done");
@@ -353,14 +367,32 @@ function renderAll() {
     .sort((a, b) => (a.created || 0) - (b.created || 0));   // 时间升序：早的在上
 
   $("activeCount").textContent = active.length ? `${active.length} 个` : "";
-  $("taskList").innerHTML = active.length
-    ? active.map(taskCard).join("")
-    : '<div class="empty">还没有进行中的任务</div>';
-
   $("historyCount").textContent = done.length ? `共 ${done.length} 个` : "";
-  $("historyList").innerHTML = done.length
-    ? done.map(taskCard).join("")
-    : '<div class="empty">还没有完成的任务</div>';
+
+  // 进行中/已完成分别比对: 历史列表只在增删时重建; 进行中列表只有结构变化才重建,
+  // 纯进度跳动走原地补丁(不重建按钮, 不打断 hover/点击)
+  let rendered = false;
+  const stripProgress = (list) => JSON.stringify(
+    list.map((t) => Object.assign({}, t, { progress: 0 })));
+  const aSig = stripProgress(active);
+  if (aSig !== lastActiveSig) {
+    lastActiveSig = aSig;
+    $("taskList").innerHTML = active.length
+      ? active.map(taskCard).join("")
+      : '<div class="empty">还没有进行中的任务</div>';
+    rendered = true;
+    patchProgress(active);
+  } else {
+    patchProgress(active);
+  }
+  const dSig = JSON.stringify(done);
+  if (dSig !== lastDoneSig) {
+    lastDoneSig = dSig;
+    $("historyList").innerHTML = done.length
+      ? done.map(taskCard).join("")
+      : '<div class="empty">还没有完成的任务</div>';
+    rendered = true;   // 历史卡片也有按钮, 重建后同样要绑事件
+  }
 
   // 设置页只在设置真正变化时回填, 且用户正在输入时不打断
   if (currentView === "settings" && !editingSettings()) {
@@ -372,7 +404,21 @@ function renderAll() {
       lastSettingsSig = sig;
     }
   }
-  bindActions();
+  if (rendered) bindActions();
+}
+
+/** 只更新进度条宽度与副标题, 不重建 DOM */
+function patchProgress(active) {
+  for (const t of active) {
+    if (t.status !== "running") continue;
+    const el = document.querySelector(`.task[data-id="${CSS.escape(t.id)}"]`);
+    if (!el) continue;
+    const pct = Math.round((t.progress || 0) * 100);
+    const bar = el.querySelector(".bar-fill");
+    if (bar) bar.style.width = pct + "%";
+    const sub = el.querySelector(".task-sub");
+    if (sub) sub.textContent = subText(t, pct);
+  }
 }
 
 /* ---------- 通用操作 ---------- */
@@ -426,7 +472,8 @@ function openPlayer(taskId, t) {
   $("doubtDesc").textContent = d
     ? `[${d.t}] ${d.text}（${d.source || ""}）` : "";
   $("playerModal").classList.remove("hidden");
-  const sec = parseInt((t || "0").split(":").pop(), 10) || 0;
+  // MM:SS 或 HH:MM:SS 都要换算成总秒数, 不能只取最后一段
+  const sec = (t || "0").split(":").reduce((acc, x) => acc * 60 + (parseInt(x, 10) || 0), 0);
   audio.addEventListener("loadedmetadata", () => {
     audio.currentTime = Math.max(0, sec - 1);
     audio.play().catch(() => {});

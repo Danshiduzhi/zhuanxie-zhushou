@@ -62,7 +62,7 @@ python pipeline.py all        # 命令行批量处理 01_视频/
 ## 测试
 
 ```bash
-python tests/test_core.py                      # 纯逻辑，36 项，不需要模型和网络
+python tests/test_core.py                      # 纯逻辑，50+ 项，不需要模型和网络
 python tests/test_e2e.py 音频.wav [长音频.m4a]  # 端到端，11 项
 ```
 
@@ -103,6 +103,7 @@ tools\build_installer.bat
 ## 更新记录
 
 **v2.0**
+- 性能：批量队列复用已加载模型；音视频单次解码；任务状态原子落盘；进度只增不减
 - 界面重做：浅色 / 深色 / 跟随系统三种主题，图标与按压反馈统一
 - 数据目录与程序分离，可装到无写权限目录；密钥 DPAPI 加密
 - 新增「保留源视频与音频」「生成总结」开关

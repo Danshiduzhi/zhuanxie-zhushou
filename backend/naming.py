@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """命名规范与通用工具"""
 import json
+import os
 import re
 from datetime import datetime
 from pathlib import Path
@@ -75,7 +76,20 @@ def ts_to_sec(t: str) -> int:
 
 
 def save_json(path: Path, obj):
-    path.write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding="utf-8")
+    """原子写 JSON: 先写同目录临时文件再替换, 避免断电/崩溃留下半截文件"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(obj, ensure_ascii=False, indent=1)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    try:
+        os.replace(tmp, path)
+    except OSError:
+        # 目标被占用(杀毒/索引)时退化为直接写, 不因为一次替换失败丢状态
+        path.write_text(text, encoding="utf-8")
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
 
 
 def load_json(path: Path, default=None):

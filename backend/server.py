@@ -30,6 +30,12 @@ def create_app(dirs: dict, worker: Worker, token: str) -> Flask:
     # 本机服务: 限制单个上传体积, 避免误拖超大文件把磁盘写满
     app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024 * 1024
     log = applog.get()
+    # 页面只在启动时读一次; 令牌固定, 不必每次请求都读盘 + 字符串替换
+    try:
+        index_html = (FRONTEND / "index.html").read_text(encoding="utf-8").replace(
+            "</head>", f'<script>window.__ZX_TOKEN="{token}";</script></head>')
+    except OSError:
+        index_html = ""
 
     def _allowed_roots():
         """允许打开的范围: 当前工作目录 + 程序目录(工作目录可能被用户改过)"""
@@ -62,11 +68,10 @@ def create_app(dirs: dict, worker: Worker, token: str) -> Flask:
     # ---------- 页面 ----------
     @app.route("/")
     def index():
-        html = (FRONTEND / "index.html").read_text(encoding="utf-8")
-        # 令牌注入页面, 前端所有请求带上
-        html = html.replace("</head>",
-                            f'<script>window.__ZX_TOKEN="{token}";</script></head>')
-        return html
+        # 令牌已注入, 前端所有请求带上
+        if not index_html:
+            return "前端页面缺失, 请重新安装", 500
+        return index_html
 
     @app.get("/style.css")
     def _css():
@@ -102,9 +107,10 @@ def create_app(dirs: dict, worker: Worker, token: str) -> Flask:
         data = request.get_json(force=True) or {}
         old_cfg = dict(worker.settings or {})
         merged = config._merge_defaults({**old_cfg, **data})
-        cfg_path = Path(dirs["config"])
-        config.save(cfg_path, merged)
         worker.save_settings(merged)
+        # 正常情况下 Worker 的回调已经落盘; 测试/嵌入场景没有回调时兜底
+        if not worker.on_settings_saved:
+            config.save(Path(dirs["config"]), merged)
 
         # 工作目录变更: 重新建目录并切换
         new_root = (merged.get("work_root") or "").strip()
@@ -129,7 +135,8 @@ def create_app(dirs: dict, worker: Worker, token: str) -> Flask:
         f = request.files.get("file")
         if not f or not f.filename:
             return jsonify({"error": "未收到文件"}), 400
-        name = Path(f.filename).name
+        # Windows 浏览器可能传 "C:\x\a.mp4"; 统一按两种分隔符取文件名
+        name = Path(f.filename.replace("\\", "/")).name or "upload"
         target = Path(dirs["video"]) / name
         if target.exists():
             target = Path(dirs["video"]) / f"{target.stem}_{int(time.time())}{target.suffix}"

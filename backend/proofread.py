@@ -199,8 +199,9 @@ def _parse_corrected(out: str) -> tuple[str, list]:
         l = l.strip()
         if not l or l == "无":
             continue
-        if l.startswith("["):
-            l = l.split("]", 1)[1].strip()
+        # 保留 [时间戳] 前缀, 上层靠它定位试听; 只去掉项目符号
+        if l.startswith(("- ", "* ")):
+            l = l[2:].strip()
         doubts.append(l)
     return "\n".join(body).strip(), doubts
 

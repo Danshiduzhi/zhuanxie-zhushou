@@ -1,9 +1,12 @@
 # -*- coding: utf-8 -*-
 """转写引擎: 硬件自检、模型档位、音频提取、Whisper 转写"""
+import gc
 import os
 import shutil
 import subprocess
 import sys
+import threading
+import time
 from pathlib import Path
 
 from . import applog
@@ -34,7 +37,6 @@ def ffmpeg_path() -> str:
 
 def detect_hardware(force: bool = False) -> dict:
     """硬件自检, 结果缓存(每 60 秒内不重复探测)"""
-    import time
     if not force and _hw_cache and time.time() - _hw_cache.get("_t", 0) < 60:
         return {k: v for k, v in _hw_cache.items() if k != "_t"}
     hw = {"cuda": False, "cores": os.cpu_count() or 4, "ram_gb": 8,
@@ -141,12 +143,21 @@ def _bypass_registry_proxy():
     os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "600")
 
 
+_cuda_dlls_ready = False
+_dll_handles = []       # os.add_dll_directory 的返回值必须保活, 否则目录会失效
+
+
 def _ensure_cuda_dlls():
     """把 nvidia 运行时库加入动态库搜索路径, 避免 ctranslate2 找不到 cublas。
 
     Windows 用 os.add_dll_directory + PATH; Linux/mac 用 LD_LIBRARY_PATH
     并预加载(libcublas 等是 ctranslate2 运行时 dlopen 的)。
+    目录扫描只做一次, 避免每次加载模型重复扫描和泄漏 DLL 目录句柄。
     """
+    global _cuda_dlls_ready
+    if _cuda_dlls_ready:
+        return
+    _cuda_dlls_ready = True
     if os.name != "nt":
         if sys.platform.startswith("linux"):
             dirs = []
@@ -195,7 +206,7 @@ def _ensure_cuda_dlls():
                 dirs.append(str(b))
     for d in dirs:
         try:
-            os.add_dll_directory(d)
+            _dll_handles.append(os.add_dll_directory(d))
         except Exception:
             pass
     if dirs:
@@ -207,14 +218,45 @@ def _ensure_cuda_dlls():
 
 _ensure_cuda_dlls()
 
+# 模型加载很慢(GPU large-v3 常需数秒~数十秒), 批量队列里每个文件都重载完全浪费。
+# 按 模型/设备/精度/线程 缓存, 保留最近两份(通常一份 GPU + 一份 CPU 回退)。
+_MODEL_CACHE_MAX = 2
+_model_cache: dict[tuple, object] = {}
+_model_cache_lock = threading.Lock()
+
+
+def _release_model(model) -> None:
+    try:
+        del model
+    finally:
+        gc.collect()
+
+
+def clear_model_cache() -> None:
+    with _model_cache_lock:
+        models = list(_model_cache.values())
+        _model_cache.clear()
+    while models:
+        _release_model(models.pop())
+
 
 def load_model(model_name: str, device: str, compute_type: str,
                local_dir: Path | None = None, cpu_threads: int = 0):
     """加载模型: 优先本地 models/ 目录(随包分发), 否则下载(直连失败换镜像)
 
     cpu_threads 必须传进构造函数 —— WhisperModel.transcribe() 不接受该参数。
+    同一配置的模型会被缓存复用, 连续处理多个文件时不必反复加载。
     """
     from faster_whisper import WhisperModel
+
+    key = (model_name, device, compute_type, int(cpu_threads),
+           str(local_dir) if local_dir is not None else "")
+    with _model_cache_lock:
+        cached = _model_cache.pop(key, None)
+        if cached is not None:
+            _model_cache[key] = cached      # 命中后移到队尾, 最近使用
+            return cached
+
     if device == "cuda":
         _ensure_cuda_dlls()
 
@@ -224,10 +266,22 @@ def load_model(model_name: str, device: str, compute_type: str,
     if cpu_threads:
         kwargs["cpu_threads"] = cpu_threads
 
+    def remember(model):
+        evicted = []
+        with _model_cache_lock:
+            _model_cache.pop(key, None)
+            _model_cache[key] = model
+            while len(_model_cache) > _MODEL_CACHE_MAX:
+                oldest = next(iter(_model_cache))
+                evicted.append(_model_cache.pop(oldest))
+        while evicted:
+            _release_model(evicted.pop())
+        return model
+
     if local_dir is not None:
         local = Path(local_dir) / model_name
         if local.is_dir():
-            return WhisperModel(str(local), **kwargs)
+            return remember(WhisperModel(str(local), **kwargs))
     _bypass_registry_proxy()
     attempts = [None, MIRROR, MIRROR]
     last_err = None
@@ -235,7 +289,7 @@ def load_model(model_name: str, device: str, compute_type: str,
         if ep:
             os.environ["HF_ENDPOINT"] = ep
         try:
-            return WhisperModel(model_name, **kwargs)
+            return remember(WhisperModel(model_name, **kwargs))
         except Exception as e:
             last_err = e
             applog.get().warning("模型加载失败(第%d次): %s", i + 1, str(e)[:120])
@@ -268,6 +322,7 @@ def _run_ffmpeg(cmd: list, should_cancel=None, on_progress=None,
             if not line:
                 if proc.poll() is not None:
                     break
+                time.sleep(0.05)     # 退出前最后一段可能暂时没有输出, 别空转
                 continue
             if on_progress and duration > 0:
                 key, _, val = line.strip().partition("=")
@@ -312,25 +367,17 @@ def extract_audio(video: Path, wav_path: Path, mp3_path: Path,
                   should_cancel=None, progress_cb=None) -> tuple[float, str]:
     """提取 16kHz 单声道 wav(转写用) + mp3(交付用); 返回 (时长秒, 视频文件名)
 
-    progress_cb: 0~1, 覆盖两个文件的转换过程
+    两路输出放在同一次 ffmpeg 调用里, 视频只解码一遍, 省掉一次完整解码开销。
+    progress_cb: 0~1, 覆盖整段转换过程
     """
     ffmpeg = ffmpeg_path()
     total = probe_duration(video)
-    # 两段任务各占一半进度
-    def sub_cb(base):
-        def cb(p):
-            if progress_cb:
-                progress_cb(min(0.99, base + p * 0.5))
-        return cb
-
-    _run_ffmpeg([ffmpeg, "-hide_banner", "-nostdin", "-y", "-i", str(video),
-                 "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le",
-                 "-progress", "pipe:1", str(wav_path)],
-                should_cancel, sub_cb(0.0), total)
-    _run_ffmpeg([ffmpeg, "-hide_banner", "-nostdin", "-y", "-i", str(video),
-                 "-vn", "-c:a", "libmp3lame", "-q:a", "3",
-                 "-progress", "pipe:1", str(mp3_path)],
-                should_cancel, sub_cb(0.5), total)
+    cmd = [ffmpeg, "-hide_banner", "-nostdin", "-y", "-i", str(video),
+           "-vn", "-map", "0:a:0", "-ac", "1", "-ar", "16000",
+           "-c:a", "pcm_s16le", "-progress", "pipe:1", str(wav_path),
+           "-vn", "-map", "0:a:0", "-c:a", "libmp3lame", "-q:a", "3",
+           str(mp3_path)]
+    _run_ffmpeg(cmd, should_cancel, progress_cb, total)
     dur = total or probe_duration(wav_path)
     if progress_cb:
         progress_cb(1.0)

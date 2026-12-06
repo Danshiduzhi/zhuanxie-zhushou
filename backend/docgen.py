@@ -198,14 +198,20 @@ def build_record_docx(stem: str, meta: dict, transcript_text: str | None,
     return out_path
 
 
+def _srt_ts(sec: float) -> str:
+    """秒 -> SRT 时间; 先取整毫秒, 避免 59.9996 被格式化成 60.000"""
+    ms = max(0, int(round(float(sec) * 1000)))
+    h, ms = divmod(ms, 3_600_000)
+    m, ms = divmod(ms, 60_000)
+    s, ms = divmod(ms, 1000)
+    return f"{h:02d}:{m:02d}:{s:02d}.{ms:03d}"
+
+
 def build_srt(segments: list, total: float, out_path: Path):
     """字幕文件 .srt"""
     lines = []
     for i, s in enumerate(segments, 1):
-        st, en = s["start"], s["end"]
-        hh1, mm1, ss1 = int(st // 3600), int(st % 3600 // 60), st % 60
-        hh2, mm2, ss2 = int(en // 3600), int(en % 3600 // 60), en % 60
-        lines.append(f"{i}\n{hh1:02d}:{mm1:02d}:{ss1:06.3f} --> "
-                     f"{hh2:02d}:{mm2:02d}:{ss2:06.3f}\n{s['text']}\n")
+        lines.append(f"{i}\n{_srt_ts(s['start'])} --> "
+                     f"{_srt_ts(s['end'])}\n{s['text']}\n")
     out_path.write_text("\n".join(lines), encoding="utf-8")
     return out_path

@@ -16,6 +16,7 @@ import socket
 import sys
 import threading
 import time
+import urllib.request
 import webbrowser
 from pathlib import Path
 
@@ -23,6 +24,21 @@ from backend import applog, config, paths
 
 LOCK_PORT = 8799          # 单实例锁: 谁先占住这个端口谁是唯一实例
 URL_FILE = "app.url"      # 记录当前实例的地址与令牌, 供第二次启动时直接打开
+
+
+def wait_server(port, timeout=5.0) -> bool:
+    """等服务真正能响应, 比固定 sleep 更快也更稳"""
+    url = f"http://127.0.0.1:{port}/"
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        try:
+            with urllib.request.urlopen(url, timeout=0.5) as resp:
+                if resp.status == 200:
+                    return True
+        except Exception:
+            pass
+        time.sleep(0.05)
+    return False
 
 
 def find_free_port(start=8765, span=50):
@@ -123,7 +139,8 @@ def main():
         target=lambda: app.run(host="127.0.0.1", port=port, debug=False,
                                use_reloader=False, threaded=True),
         daemon=True).start()
-    time.sleep(0.6)
+    if not wait_server(port):
+        log.warning("服务启动超时(端口 %d), 界面可能暂时打不开", port)
     log.info("服务已启动: %s (数据目录 %s)", url, dirs["root"])
 
     try:
