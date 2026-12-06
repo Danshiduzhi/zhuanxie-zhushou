@@ -59,6 +59,7 @@ class Worker:
                 t["error"] = "程序中断, 可重试"
         self._stop = False
         self._worker = None
+        self._workers = []
 
     # ---------- 位置 ----------
     @property
@@ -207,11 +208,15 @@ class Worker:
             self._bump(task, base + span * frac)
 
     # ---------- 执行 ----------
-    def start(self):
+    def start(self, workers: int = 1):
+        """启动处理线程; 桌面端 1 个, 服务器端可多开"""
         if self._worker and self._worker.is_alive():
             return
-        self._worker = threading.Thread(target=self._loop, daemon=True)
-        self._worker.start()
+        self._workers = [threading.Thread(target=self._loop, daemon=True)
+                         for _ in range(max(1, workers))]
+        for t in self._workers:
+            t.start()
+        self._worker = self._workers[0] if self._workers else None
 
     def stop(self):
         self._stop = True
@@ -221,14 +226,21 @@ class Worker:
         self._wake_evt.set()
         self.start()
 
+    def _claim(self):
+        """原子领取一个排队任务(多线程下不会重复领取)"""
+        with self._lock:
+            for t in self._tasks:
+                if t["status"] == "queued":
+                    t["status"] = "running"
+                    t["stage"] = STAGES[0]
+                    t["progress"] = 0.0
+                    self._save()
+                    return t
+        return None
+
     def _loop(self):
         while not self._stop:
-            task = None
-            with self._lock:
-                for t in self._tasks:
-                    if t["status"] == "queued":
-                        task = t
-                        break
+            task = self._claim()
             if task is None:
                 self._wake_evt.wait(1.0)   # 新任务入队时立即唤醒, 不再空等一秒
                 self._wake_evt.clear()

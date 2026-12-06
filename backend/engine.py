@@ -225,6 +225,7 @@ _ensure_cuda_dlls()
 _MODEL_CACHE_MAX = 2
 _model_cache: dict[tuple, object] = {}
 _model_cache_lock = threading.Lock()
+_load_lock = threading.Lock()   # 同一时刻只允许一个线程真正加载模型
 
 
 def _release_model(model) -> None:
@@ -283,7 +284,12 @@ def load_model(model_name: str, device: str, compute_type: str,
     if local_dir is not None:
         local = Path(local_dir) / model_name
         if local.is_dir():
-            return remember(WhisperModel(str(local), **kwargs))
+            # 加锁: 多 worker 并发时避免同一模型被加载两份(显存直接翻倍)
+            with _load_lock:
+                with _model_cache_lock:
+                    if key in _model_cache:
+                        return _model_cache[key]
+                return remember(WhisperModel(str(local), **kwargs))
     _bypass_registry_proxy()
     attempts = [None, MIRROR, MIRROR]
     last_err = None
@@ -291,7 +297,11 @@ def load_model(model_name: str, device: str, compute_type: str,
         if ep:
             os.environ["HF_ENDPOINT"] = ep
         try:
-            return remember(WhisperModel(model_name, **kwargs))
+            with _load_lock:
+                with _model_cache_lock:
+                    if key in _model_cache:
+                        return _model_cache[key]
+                return remember(WhisperModel(model_name, **kwargs))
         except Exception as e:
             last_err = e
             applog.get().warning("模型加载失败(第%d次): %s", i + 1, str(e)[:120])

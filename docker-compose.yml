@@ -1,0 +1,40 @@
+# 转写助手 · 服务器模式
+#
+# 用法:
+#   cp .env.example .env      # 改 ZX_TOKEN
+#   docker compose up -d
+#
+# 有 NVIDIA 显卡时把下面 deploy.resources 段取消注释, 并确保宿主机装了
+# nvidia-container-toolkit (Linux) 或 Docker Desktop + WSL2 GPU 支持。
+
+services:
+  zhuanxie:
+    build: .
+    image: zhuanxie-server:latest
+    container_name: zhuanxie
+    restart: unless-stopped
+    ports:
+      - "8765:8765"
+    environment:
+      ZX_TOKEN: ${ZX_TOKEN:?请在 .env 里设置 ZX_TOKEN}
+      ZX_DATA_DIR: /data
+      HF_ENDPOINT: ${HF_ENDPOINT:-https://hf-mirror.com}
+      # 并行任务数, 按机器调整; GPU 建议 1-2, 纯 CPU 建议核数一半
+      ZX_WORKERS: ${ZX_WORKERS:-2}
+    volumes:
+      - ./data:/data
+      - ./models:/models:ro        # 可选: 挂载已下载的模型, 免得容器内重新下
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8765/healthz',timeout=3).status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    # --- 有 GPU 时取消下面注释 ---
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]

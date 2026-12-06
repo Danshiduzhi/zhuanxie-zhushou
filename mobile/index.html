@@ -156,6 +156,26 @@
       </div>
     </div>
 
+    <div class="group">
+      <div class="group-title">自建服务（可选，填了就用电脑/服务器跑）</div>
+      <label class="field">
+        <span>地址</span>
+        <input id="srvUrl" placeholder="https://zx.example.com" autocomplete="off">
+      </label>
+      <label class="field">
+        <span>令牌</span>
+        <input id="srvToken" type="password" placeholder="ZX_TOKEN" autocomplete="off">
+      </label>
+      <div class="switch-row">
+        <div>
+          <div>使用自建服务转写</div>
+          <div class="muted small">开启后录音上传到自己的电脑/服务器，用本地大模型识别</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="srvEnabled"><span></span></label>
+      </div>
+      <button class="save-btn" id="srvTest" style="margin-top:10px;background:var(--card-2);color:var(--text)">测试连接</button>
+    </div>
+
     <button class="save-btn" id="saveSetting">保存设置</button>
     <p class="foot">所有 Key 只保存在本机浏览器，不会上传到任何服务器。<br>录音与识别直接调用你选择的 API 服务。</p>
   </div>

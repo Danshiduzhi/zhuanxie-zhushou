@@ -53,7 +53,7 @@ def create_app(dirs: dict, worker: Worker, token: str) -> Flask:
 
     # ---------- 鉴权 ----------
     OPEN_PATHS = {"/", "/index.html", "/style.css", "/app.js", "/favicon.ico",
-                  "/donate.png"}
+                  "/donate.png", "/healthz"}
 
     @app.before_request
     def _check_token():
@@ -89,6 +89,30 @@ def create_app(dirs: dict, worker: Worker, token: str) -> Flask:
         return "", 204
 
     # ---------- 状态 ----------
+    @app.get("/healthz")
+    def healthz():
+        """给负载均衡/容器健康检查用, 不需要令牌"""
+        tasks = worker.list_tasks()
+        return jsonify({
+            "ok": True,
+            "version": APP_VERSION,
+            "tasks": {st: sum(1 for t in tasks if t["status"] == st)
+                      for st in ("queued", "running", "done", "failed", "canceled")},
+        })
+
+    @app.after_request
+    def _cors(resp):
+        """允许手机端 PWA 直接调用本服务"""
+        resp.headers.setdefault("Access-Control-Allow-Origin", "*")
+        resp.headers.setdefault("Access-Control-Allow-Headers", "Content-Type, X-Token")
+        resp.headers.setdefault("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+        resp.headers.setdefault("Access-Control-Max-Age", "86400")
+        return resp
+
+    @app.route("/api/<path:_any>", methods=["OPTIONS"])
+    def _preflight(_any):
+        return ("", 204)
+
     @app.get("/api/state")
     def state():
         tasks = sorted(worker.list_tasks(),
@@ -169,6 +193,25 @@ def create_app(dirs: dict, worker: Worker, token: str) -> Flask:
             if t["status"] in states:
                 worker.delete(t["id"])
         return jsonify({"ok": True})
+
+    @app.get("/api/tasks/<task_id>/text")
+    def task_text(task_id):
+        """给手机端取转写正文用"""
+        t = worker.get_task(task_id)
+        if not t:
+            return jsonify({"error": "任务不存在"}), 404
+        txt = (t.get("outputs") or {}).get("txt")
+        if not txt or not Path(txt).exists():
+            return jsonify({"error": "尚无转写结果", "status": t["status"],
+                            "stage": t["stage"]}), 409
+        body = Path(txt).read_text(encoding="utf-8", errors="replace")
+        # 去掉 txt 头部的元信息块, 只留正文
+        if "---" in body:
+            body = body.split("---", 1)[1]
+        if "## 存疑片段" in body:
+            body = body.split("## 存疑片段")[0]
+        return jsonify({"text": body.strip(), "stem": t.get("stem"),
+                        "status": t["status"]})
 
     @app.get("/api/audio/<task_id>")
     def audio(task_id):

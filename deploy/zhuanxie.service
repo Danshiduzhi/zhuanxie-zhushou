@@ -1,0 +1,21 @@
+[Unit]
+Description=转写助手 服务器模式
+After=network.target
+# 有 GPU 时可加: After=nvidia-persistenced.service
+
+[Service]
+Type=simple
+User=zhuanxie
+WorkingDirectory=/opt/zhuanxie
+# 令牌放这里, 不要写进命令行(会出现在 ps 里)
+EnvironmentFile=/etc/zhuanxie.env
+Environment=ZX_DATA_DIR=/var/lib/zhuanxie
+Environment=HF_ENDPOINT=https://hf-mirror.com
+ExecStart=/opt/zhuanxie/venv/bin/python app.py --mode server --host 127.0.0.1 --port 8765
+Restart=always
+RestartSec=5
+# 处理大文件时内存占用较高, 按机器调整
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

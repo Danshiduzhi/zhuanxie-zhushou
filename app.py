@@ -84,6 +84,26 @@ def open_existing(roots) -> bool:
     return False
 
 
+
+def default_worker_count(server_mode: bool) -> int:
+    """按硬件给并行数: 显存是瓶颈, 8G 显卡并发 2 个 large-v3 会互相挤"""
+    if not server_mode:
+        return 1
+    try:
+        from backend import engine
+        hw = engine.detect_hardware()
+    except Exception:
+        return 1
+    if hw.get("cuda"):
+        vram = float(hw.get("vram_gb") or 0)
+        if vram >= 20:
+            return 3
+        if vram >= 12:
+            return 2
+        return 1          # 8G 及以下: 单任务最快
+    return max(1, min(4, (os.cpu_count() or 2) // 2))
+
+
 def main():
     ap = argparse.ArgumentParser(description="转写助手")
     ap.add_argument("--no-window", action="store_true", help="只启动本地服务, 不开窗口")
@@ -92,7 +112,18 @@ def main():
     ap.add_argument("--portable", action="store_true", help="绿色模式: 数据放程序目录")
     ap.add_argument("--view", default="", choices=["", "tasks", "history", "settings"],
                     help="启动时直接打开指定页面")
+    ap.add_argument("--mode", default="desktop", choices=["desktop", "server"],
+                    help="desktop=本机桌面; server=服务器部署(监听外网, 多用户, 不弹窗)")
+    ap.add_argument("--host", default="",
+                    help="监听地址; 服务器模式默认 0.0.0.0, 桌面模式固定 127.0.0.1")
+    ap.add_argument("--workers", type=int, default=0,
+                    help="并行任务数; 桌面默认 1, 服务器默认 CPU 核数一半")
+    ap.add_argument("--token", default="", help="访问令牌; 服务器模式建议用环境变量 ZX_TOKEN")
     args = ap.parse_args()
+
+    server_mode = args.mode == "server"
+    if server_mode:
+        args.no_window = True
 
     if args.portable:
         os.environ["ZX_PORTABLE"] = "1"
@@ -102,8 +133,11 @@ def main():
     applog.setup(Path(dirs["log_file"]))
     log = applog.get()
 
-    # 单实例: 已经有一份在跑就不重复启动, 直接把界面带出来
-    lock = acquire_single_instance()
+    # 服务器模式不做单实例限制(通常就一个进程, 且要允许反向代理并存)
+    if server_mode:
+        lock = None
+    else:
+        lock = acquire_single_instance()
     if lock is None and not args.no_window:
         if open_existing((root, paths.app_dir())):
             return
@@ -126,17 +160,22 @@ def main():
         config.save(Path(dirs["config"]), new_cfg)
 
     worker = Worker(dirs, cfg, on_settings_saved=persist_settings)
-    worker.start()
+    env_workers = int(os.environ.get("ZX_WORKERS", "0") or 0)
+    workers = args.workers or env_workers or default_worker_count(server_mode)
+    worker.start(workers)
+    log.info("并行任务数: %d", workers)
 
-    token = secrets.token_hex(16)
+    token = (args.token or os.environ.get("ZX_TOKEN", "") or secrets.token_hex(16)).strip()
     app = create_app(dirs, worker, token)
 
-    port = args.port or find_free_port()
+    host = args.host or ("0.0.0.0" if server_mode else "127.0.0.1")
+    port = args.port or (8765 if server_mode else find_free_port())
     if not port:
         port = 8765
-    url = f"http://127.0.0.1:{port}"
+    shown = "127.0.0.1" if host == "0.0.0.0" else host
+    url = f"http://{shown}:{port}"
     threading.Thread(
-        target=lambda: app.run(host="127.0.0.1", port=port, debug=False,
+        target=lambda: app.run(host=host, port=port, debug=False,
                                use_reloader=False, threaded=True),
         daemon=True).start()
     if not wait_server(port):

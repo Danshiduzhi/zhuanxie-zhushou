@@ -53,6 +53,10 @@ const cfg = {
   llmModel: LS.get("llmModel", "deepseek-chat"),
   proof: LS.get("optProof", true),
   summary: LS.get("optSummary", true),
+  // 自建服务（电脑或服务器跑 Whisper）
+  srvEnabled: LS.get("srvEnabled", false),
+  srvUrl: LS.get("srvUrl", ""),
+  srvToken: LS.get("srvToken", ""),
 };
 
 function fillSettings() {
@@ -66,6 +70,9 @@ function fillSettings() {
   $("llmModel").value = cfg.llmModel;
   $("optProof").checked = cfg.proof;
   $("optSummary").checked = cfg.summary;
+  $("srvUrl").value = cfg.srvUrl;
+  $("srvToken").value = cfg.srvToken;
+  $("srvEnabled").checked = cfg.srvEnabled;
 }
 
 $("asrProvider").addEventListener("change", () => {
@@ -84,9 +91,31 @@ $("saveSetting").addEventListener("click", () => {
   cfg.llmModel = $("llmModel").value.trim();
   cfg.proof = $("optProof").checked;
   cfg.summary = $("optSummary").checked;
+  cfg.srvUrl = $("srvUrl").value.trim().replace(/\/+$/, "");
+  cfg.srvToken = $("srvToken").value.trim();
+  cfg.srvEnabled = $("srvEnabled").checked;
   Object.keys(cfg).forEach((k) => LS.set(k, cfg[k]));
   closeSheet();
   toast("设置已保存");
+});
+
+$("srvTest").addEventListener("click", async () => {
+  const url = $("srvUrl").value.trim().replace(/\/+$/, "");
+  const token = $("srvToken").value.trim();
+  if (!url) { toast("先填地址"); return; }
+  try {
+    const r = await fetch(url + "/healthz");
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    let msg = `服务正常 · v${d.version || "?"}`;
+    if (token) {
+      const r2 = await fetch(url + "/api/state", { headers: { "X-Token": token } });
+      msg += r2.ok ? " · 令牌有效" : " · 令牌无效";
+    }
+    toast(msg);
+  } catch (e) {
+    toast("连不上：" + (e.message || e));
+  }
 });
 
 /* ---------- 抽屉 ---------- */
@@ -214,6 +243,9 @@ function hideWork() {
 }
 
 async function handleAudio(blob, name) {
+  if (cfg.srvEnabled && cfg.srvUrl) {
+    return handleViaServer(blob, name);
+  }
   if (!cfg.key) {
     toast("请先点右上角设置，填入识别 API Key");
     openSheet();
@@ -228,6 +260,60 @@ async function handleAudio(blob, name) {
     toast("转写完成");
   } catch (e) {
     toast("转写失败：" + (e.message || e));
+  } finally {
+    hideWork();
+  }
+}
+
+/** 走自建服务：上传到电脑/服务器，那边跑 Whisper，这边轮询结果 */
+async function handleViaServer(blob, name) {
+  showWork(name);
+  setWork(0.05, "上传到服务器…");
+  let canceled = false;
+  currentJob = { abort: () => { canceled = true; } };
+  try {
+    const fd = new FormData();
+    fd.append("file", blob, name);
+    const up = await fetch(cfg.srvUrl + "/api/upload", {
+      method: "POST",
+      headers: { "X-Token": cfg.srvToken },
+      body: fd,
+    });
+    if (!up.ok) {
+      const t = await up.text();
+      throw new Error(`上传失败 ${up.status} ${t.slice(0, 80)}`);
+    }
+    const added = (await up.json()).added || [];
+    if (!added.length) throw new Error("服务器未接受该文件");
+    const id = added[0].id;
+
+    let task = null;
+    for (let i = 0; i < 7200; i++) {           // 最多等 3 小时
+      if (canceled) throw new Error("已取消");
+      await new Promise((r) => setTimeout(r, 1500));
+      const st = await fetch(cfg.srvUrl + "/api/state", {
+        headers: { "X-Token": cfg.srvToken },
+      });
+      if (!st.ok) throw new Error("状态查询失败 " + st.status);
+      task = ((await st.json()).tasks || []).find((x) => x.id === id);
+      if (!task) continue;
+      setWork(Math.max(0.05, task.progress || 0), `${task.stage || ""} ${Math.round((task.progress || 0) * 100)}%`);
+      if (task.status === "done") break;
+      if (task.status === "failed") throw new Error(task.error || "服务器转写失败");
+      if (task.status === "canceled") throw new Error("服务器端已取消");
+    }
+    if (!task || task.status !== "done") throw new Error("等待超时");
+
+    setWork(0.97, "取回结果…");
+    const txt = await fetch(`${cfg.srvUrl}/api/tasks/${id}/text`, {
+      headers: { "X-Token": cfg.srvToken },
+    });
+    if (!txt.ok) throw new Error("取回结果失败 " + txt.status);
+    const data = await txt.json();
+    showResult(data.text || "", data.stem || name);
+    toast("转写完成（服务器）");
+  } catch (e) {
+    toast("服务器转写失败：" + (e.message || e));
   } finally {
     hideWork();
   }
