@@ -25,6 +25,19 @@ else:
 from .version import __version__ as APP_VERSION  # 单一版本来源
 
 
+def _plan_info(settings: dict) -> dict:
+    """当前模式派生出的执行计划, 给界面显示用"""
+    try:
+        from . import policy
+        plan = policy.resolve(settings)
+        return {"mode": plan["mode"], "tier": plan["tier"],
+                "verify": plan["verify"], "batch": plan["batch"],
+                "proofread": plan["proofread"], "summary": plan["summary"],
+                "text": policy.describe(plan)}
+    except Exception:
+        return {}
+
+
 def create_app(dirs: dict, worker: Worker, token: str) -> Flask:
     app = Flask(__name__, static_folder=str(FRONTEND), static_url_path="/static")
     # 本机服务: 限制单个上传体积, 避免误拖超大文件把磁盘写满
@@ -123,6 +136,7 @@ def create_app(dirs: dict, worker: Worker, token: str) -> Flask:
             "hardware": engine.detect_hardware(),
             "dirs": {"root": str(dirs["root"]), "docs": str(dirs["docs"])},
             "version": APP_VERSION,
+            "plan": _plan_info(worker.settings),
         })
 
     # ---------- 设置 ----------

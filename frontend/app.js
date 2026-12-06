@@ -544,6 +544,9 @@ function fillSettings() {
   }
   $("setProvider").value = provider;
 
+  $("setMode").value = s.mode || "quality";
+  const plan = state.plan || {};
+  $("planBox").textContent = plan.text || "—";
   const tr = s.transcribe || {};
   $("setTier").value = tr.tier || "auto";
   $("setDevice").value = tr.device || "auto";
@@ -586,6 +589,15 @@ $("setProvider").addEventListener("change", () => {
   if (PROVIDER_MODELS[p]) $("setModel").value = PROVIDER_MODELS[p];
 });
 
+$("setMode").addEventListener("change", async () => {
+  // 切模式后立刻拉一次计划说明, 不保存也能看到效果
+  try {
+    const r = await api("/api/state");
+    state.plan = r.plan;
+    $("planBox").textContent = "切换后：" + ((r.plan || {}).text || "");
+  } catch (e) { /* 忽略 */ }
+});
+
 $("saveSettings").addEventListener("click", async () => {
   const s = JSON.parse(JSON.stringify(state.settings || {}));
   const provider = $("setProvider").value;
@@ -609,6 +621,7 @@ $("saveSettings").addEventListener("click", async () => {
     verify_subtitle: $("setVerify").value,
     proofread: $("setProofread").checked,
   };
+  s.mode = $("setMode").value;
   s.work_root = $("setWorkRoot").value.trim();
   try {
     const r = await api("/api/settings", { method: "POST", body: JSON.stringify(s) });

@@ -538,3 +538,12 @@ html[data-theme="dark"] .log-pre { background: var(--card-2); }
 /* 存疑标签里的字幕核对标记 */
 .doubt-chip .ok { color: var(--green); margin: 0 4px 0 2px; }
 .doubt-chip .bad { color: var(--red); margin: 0 4px 0 2px; }
+
+/* 高级设置折叠 */
+details.advanced > summary { list-style: none; }
+details.advanced > summary::-webkit-details-marker { display: none; }
+details.advanced > summary::before {
+  content: "▸"; margin-right: 6px; color: var(--text-3);
+  transition: transform .2s var(--ease); display: inline-block;
+}
+details.advanced[open] > summary::before { transform: rotate(90deg); }

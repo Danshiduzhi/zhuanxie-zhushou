@@ -73,15 +73,16 @@ def decrypt_secret(value: str) -> str:
 
 def default_settings() -> dict:
     return {
+        "mode": "quality",          # speed | balanced | quality
         "api": {"provider": "deepseek", "base_url": "https://api.deepseek.com/v1",
                 "api_key": "", "model": "deepseek-chat"},
         "transcribe": {"tier": "auto", "language": "zh", "hotwords": "",
                        "device": "auto",        # auto | cuda | cpu
                        "scene": "auto"},        # auto | meeting | lecture | interview | noisy
         "output": {"keep_source": True,      # 完成后保留源视频与录音
-                   "summary": True,          # 生成总结提炼
-                   "proofread": True,        # AI 校对
-                   "verify_subtitle": "off",   # off | doubt | sample
+                   "summary": None,          # None=跟随模式
+                   "proofread": None,        # None=跟随模式
+                   "verify_subtitle": None,  # None=跟随模式 | off | doubt | sample
                    "ocr_sample_sec": 60,        # 全片抽样间隔(秒)
                    "auto_rename": True,        # 按内容关键词重命名输出
                    "keyword_count": 3},        # 关键词数量
@@ -133,3 +134,31 @@ def save(path: Path, cfg: dict) -> None:
     except OSError:
         path.write_text(tmp.read_text(encoding="utf-8"), encoding="utf-8")
         tmp.unlink(missing_ok=True)
+
+
+def migrate(cfg: dict) -> dict:
+    """旧配置 -> 新格式
+
+    历史上这些字段改过类型/位置, 全部收敛到这里, 执行层不再判断老格式。
+      - output.verify_subtitle: bool -> "off" | "doubt"
+      - transcribe.preset  -> 顶层 mode
+    """
+    if not isinstance(cfg, dict):
+        return default_settings()
+
+    v = (cfg.get("output") or {}).get("verify_subtitle")
+    if isinstance(v, bool):
+        cfg.setdefault("output", {})["verify_subtitle"] = "doubt" if v else "off"
+
+    tr = cfg.setdefault("transcribe", {})
+    if not cfg.get("mode") and tr.get("preset"):
+        cfg["mode"] = tr.pop("preset")
+    if cfg.get("mode") not in ("speed", "balanced", "quality"):
+        cfg["mode"] = "quality"
+
+    cfg.setdefault("output", {}).setdefault("auto_rename", True)
+    cfg["output"].setdefault("keyword_count", 3)
+    cfg["output"].setdefault("ocr_sample_sec", 60)
+    tr.setdefault("scene", "auto")
+    tr.setdefault("device", "auto")
+    return cfg

@@ -108,9 +108,25 @@
   <section id="view-settings" class="view">
     <div class="card">
       <div class="card-head">
-        <h3>识别</h3>
-        <span class="hint">本地离线转写，不上传内容</span>
+        <h3>运行模式</h3>
+        <span class="hint">选一个即可，细节自动决定</span>
       </div>
+      <div class="row">
+        <label>模式</label>
+        <select id="setMode">
+          <option value="speed">速度 · 快，少量校对</option>
+          <option value="balanced">均衡 · 推荐日常</option>
+          <option value="quality">质量 · 最准，含全片字幕核对</option>
+        </select>
+      </div>
+      <div class="hw-box" id="planBox">—</div>
+    </div>
+
+    <details class="card advanced">
+      <summary class="card-head" style="cursor:pointer">
+        <h3>高级设置</h3>
+        <span class="hint">不改也能正常用</span>
+      </summary>
       <div class="row">
         <label for="setTier">模型档位</label>
         <select id="setTier">
@@ -237,6 +253,8 @@
         </div>
       </div>
     </div>
+
+    </details>
 
     <div class="settings-actions">
       <button class="btn primary" id="saveSettings">保存设置</button>

@@ -269,6 +269,7 @@ class Worker:
     def _run(self, task: dict):
         self._update(task, status="running", error=None, stage=STAGES[0])
         s = self.settings
+        self._plan = None
         video = Path(task["video_path"])
         if not video.exists():
             raise RuntimeError(f"源文件不存在: {video.name}")
@@ -280,9 +281,15 @@ class Worker:
         mp3 = out_dir / f"{stem}_音频.mp3"
         meta = {"video": video.name, "mtime": mtime.strftime("%Y-%m-%d %H:%M")}
         hw = engine.detect_hardware()
+        from . import policy
+        plan = policy.resolve(s, hw)
+        self._plan = plan
+        meta_plan = {"mode": plan["mode"], "tier": plan["tier"],
+                     "verify": plan["verify"]}
         tr = s.get("transcribe", {})
         model_name, device, compute, batch = engine.pick_tier(
-            hw, tr.get("tier", "auto"), tr.get("device", "auto"))
+            hw, plan["tier"], plan["device"])
+        batch = plan.get("batch", batch)
         seg_cache = self.dirs["text"] / f"{stem}.segments.json"
         cache_key = f"{model_name}({device})"
 
@@ -353,18 +360,19 @@ class Worker:
             threading.Thread(target=self._heartbeat,
                              args=(task, 0.08, 0.62, est, stop_hb),
                              daemon=True).start()
-            scene = tr.get("scene", "auto")
+            scene = plan.get("scene", "auto")
             from . import postprocess
             vad = postprocess.vad_params(
                 scene if scene != "auto" else "default",
                 tr.get("vad_overrides") or {})
             prompt = postprocess.build_prompt(
-                scene if scene != "auto" else "default", tr.get("hotwords", ""))
+                scene if scene != "auto" else "default", plan.get("hotwords", ""))
             try:
                 segments, total = engine.transcribe(
-                    wav, model, tr.get("language", "zh"),
-                    tr.get("hotwords", ""), cb, batch_size=batch,
-                    vad_parameters=vad, initial_prompt=prompt)
+                    wav, model, plan.get("language", "zh"),
+                    plan.get("hotwords", ""), cb, batch_size=batch,
+                    vad_parameters=vad, initial_prompt=prompt,
+                    beam_size=plan.get("beam_size", 5))
             except Exception as e:
                 # 显存不足: 退回 CPU 重跑, 不直接判失败
                 if device == "cuda" and _is_oom(e):
@@ -385,8 +393,9 @@ class Worker:
                                      args=(task, 0.08, 0.62, cpu_est, stop_hb),
                                      daemon=True).start()
                     segments, total = engine.transcribe(
-                        wav, model, tr.get("language", "zh"),
-                        tr.get("hotwords", ""), cb, batch_size=0)
+                        wav, model, plan.get("language", "zh"),
+                        plan.get("hotwords", ""), cb, batch_size=0,
+                        beam_size=plan.get("beam_size", 5))
                 else:
                     raise
             finally:
@@ -414,7 +423,7 @@ class Worker:
 
         # 3. AI 校对
         api_key = (s["api"].get("api_key") or "").strip()
-        use_proof = api_key and s.get("output", {}).get("proofread", True)
+        use_proof = bool(api_key) and bool(plan.get("proofread", True))
         corrected = None
         llm_doubts = []
         if use_proof:
@@ -497,8 +506,43 @@ class Worker:
             self.log.warning("关键词重命名失败, 保留原名: %s", e)
             return stem, out_dir
 
+    def _verify_subtitles(self, task, segments, doubtful, total, meta):
+        """画面字幕核对: 模式 off / doubt(仅存疑) / sample(全片抽样)"""
+        plan = getattr(self, "_plan", None) or {}
+        vmode = plan.get("verify", "off")
+        if vmode == "off" or not self.settings.get("output", {}).get("ocr_enabled", True):
+            return doubtful
+        try:
+            from . import ocrcheck
+            if not ocrcheck.available():
+                meta["ocr_skip"] = "未安装 rapidocr_onnxruntime, 已跳过画面字幕核对"
+                return doubtful
+            video_path = Path(task["video_path"])
+            self._update(task, stage="画面字幕核对", progress=0.92)
+            if doubtful:
+                ocrcheck.verify_doubtful(
+                    video_path, segments, doubtful, total=total,
+                    should_cancel=lambda: bool(task.get("cancel")))
+            if vmode == "sample":
+                conflicts = ocrcheck.verify_sampled(
+                    video_path, segments, total,
+                    interval=float(self.settings.get("output", {})
+                                   .get("ocr_sample_sec", 60) or 60),
+                    should_cancel=lambda: bool(task.get("cancel")))
+                seen = {(d.get("t"), (d.get("text") or "")[:20]) for d in doubtful}
+                for c in conflicts:
+                    if (c["t"], c["text"][:20]) in seen:
+                        continue
+                    doubtful.append(c)
+                meta["ocr_sample_conflicts"] = len(conflicts)
+        except Exception as e:
+            meta["ocr_error"] = str(e)[:150]
+            self.log.warning("画面字幕核对失败: %s", e)
+        return doubtful
+
     def _finish(self, task, stem, out_dir, mp3, segments, total, meta,
                 corrected, llm_doubts, llm_api_ok=False):
+        plan = getattr(self, "_plan", None) or {}
         fmt_ts = ts
         doubtful = []
         for seg in segments:
@@ -514,38 +558,7 @@ class Worker:
             doubtful.append({"t": t.strip(), "text": txt.strip()[:80],
                              "source": "AI校对"})
 
-        # 画面字幕核对: 模式 off / doubt(仅存疑) / sample(全片抽样)
-        vmode = self.settings.get("output", {}).get("verify_subtitle", False)
-        if isinstance(vmode, bool):            # 兼容旧配置
-            vmode = "doubt" if vmode else "off"
-        if vmode != "off" and self.settings.get("output", {}).get("ocr_enabled", True):
-            try:
-                from . import ocrcheck
-                if not ocrcheck.available():
-                    meta["ocr_skip"] = "未安装 rapidocr_onnxruntime, 已跳过画面字幕核对"
-                else:
-                    video_path = Path(task["video_path"])
-                    self._update(task, stage="画面字幕核对", progress=0.92)
-                    if doubtful:
-                        ocrcheck.verify_doubtful(
-                            video_path, segments, doubtful, total=total,
-                            should_cancel=lambda: bool(task.get("cancel")))
-                    if vmode == "sample":
-                        conflicts = ocrcheck.verify_sampled(
-                            video_path, segments, total,
-                            interval=float(self.settings.get("output", {})
-                                           .get("ocr_sample_sec", 60) or 60),
-                            should_cancel=lambda: bool(task.get("cancel")))
-                        # 已在存疑清单里的不再重复加
-                        seen = {(d.get("t"), (d.get("text") or "")[:20]) for d in doubtful}
-                        for c in conflicts:
-                            if (c["t"], c["text"][:20]) in seen:
-                                continue
-                            doubtful.append(c)
-                        meta["ocr_sample_conflicts"] = len(conflicts)
-            except Exception as e:
-                meta["ocr_error"] = str(e)[:150]
-                self.log.warning("画面字幕核对失败: %s", e)
+        doubtful = self._verify_subtitles(task, segments, doubtful, total, meta)
 
         # 转写稿 txt
         lines = [f"# 转录稿: {stem}", f"视频: {meta.get('video')}",
@@ -572,7 +585,7 @@ class Worker:
 
         # 总结提炼 (受开关控制)
         sum_doc = None
-        if llm_api_ok and self.settings.get("output", {}).get("summary", True):
+        if llm_api_ok and plan.get("summary", True):
             self._update(task, stage=STAGES[4], progress=0.95)
             try:
                 md = proofread.summarize(
