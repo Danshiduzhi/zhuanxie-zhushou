@@ -1,6 +1,6 @@
 # Scribe · 转写助手
 
-**English** | [中文](#中文)
+**English** | [中文](#中文) | [技术手册](docs/技术手册.md) | [GitHub 项目主页](https://github.com/Danshiduzhi/zhuanxie-zhushou)
 
 Scribe turns video and audio into text and Word documents. Desktop transcription runs
 fully offline with faster-whisper; there is also a mobile web/PWA client.
