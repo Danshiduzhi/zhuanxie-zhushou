@@ -51,7 +51,7 @@ SetupLogging=yes
 [Languages]
 ; 英文为默认, 中文系统自动切换
 Name: "en"; MessagesFile: "compiler:Default.isl"
-Name: "chs"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
+Name: "chs"; MessagesFile: "ChineseSimplified.isl"
 
 [CustomMessages]
 en.CreateDesktopIcon=Create a desktop shortcut
