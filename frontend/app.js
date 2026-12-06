@@ -552,6 +552,7 @@ function fillSettings() {
   $("setHotwords").value = tr.hotwords || "";
 
   const out = s.output || {};
+  $("setRename").checked = out.auto_rename !== false;
   $("setKeepSource").checked = out.keep_source !== false;
   $("setSummary").checked = out.summary !== false;
   $("setVerify").value = typeof out.verify_subtitle === "string"
@@ -602,6 +603,7 @@ $("saveSettings").addEventListener("click", async () => {
     hotwords: $("setHotwords").value,
   };
   s.output = {
+    auto_rename: $("setRename").checked,
     keep_source: $("setKeepSource").checked,
     summary: $("setSummary").checked,
     verify_subtitle: $("setVerify").value,

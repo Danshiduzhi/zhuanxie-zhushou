@@ -305,6 +305,27 @@ def test_summary_recommend():
     check("推荐都带理由", all(rec(h)["reason"] for h in (gpu8, gpu16, gpu4, cpu)))
 
 
+def test_keywords():
+    from backend import keywords
+    from backend.naming import build_stem
+    from datetime import datetime
+
+    t1 = ("年金险的核心是锁定长期利率。很多客户关心增额终身寿和年金险的区别。"
+          "增额终身寿侧重资产传承。理财规划里保险只是一环。年金险侧重养老现金流。"
+          "增额终身寿的回本周期要看现金价值表。")
+    words = keywords.extract_by_stats(t1, 3)
+    check("提到年金险", any("年金险" in w for w in words), str(words))
+    check("无零碎虚词", all(not w.endswith(("的", "是", "在")) for w in words), str(words))
+    check("词数不超过 3", len(words) <= 3, str(words))
+
+    m = datetime(2026, 12, 5, 22, 30)
+    stem = build_stem(m, ["年金险", "理财规划"])
+    check("命名含关键词", stem == "2026-12-05_22-30_年金险-理财规划", stem)
+    fallback = build_stem(m, [], "20260822_测试录音")
+    check("无词回落原文件名", fallback.endswith("测试录音"), fallback)
+    check("禁用字符过滤", "//" not in keywords.build_suffix(["a/b", "c"]))
+
+
 def main():
     for fn in (test_naming, test_config, test_tasks_helpers,
                test_json_atomic_and_progress, test_proofread, test_pick_tier,
@@ -313,7 +334,7 @@ def main():
                test_json_atomic_and_progress, test_proofread, test_pick_tier,
                test_model_cache, test_cleanup, test_docgen, test_extract_audio,
                test_ocrcheck, test_models_catalog, test_postprocess,
-               test_summary_recommend):
+               test_summary_recommend, test_keywords):
         print(f"\n[{fn.__name__}]")
         fn()
     print(f"\n通过 {len(PASS)} 项, 失败 {len(FAIL)} 项")

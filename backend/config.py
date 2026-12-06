@@ -82,7 +82,9 @@ def default_settings() -> dict:
                    "summary": True,          # 生成总结提炼
                    "proofread": True,        # AI 校对
                    "verify_subtitle": "off",   # off | doubt | sample
-                   "ocr_sample_sec": 60},      # 全片抽样间隔(秒)
+                   "ocr_sample_sec": 60,        # 全片抽样间隔(秒)
+                   "auto_rename": True,        # 按内容关键词重命名输出
+                   "keyword_count": 3},        # 关键词数量
         "ui": {"theme": "system"},
         "work_root": "",
     }

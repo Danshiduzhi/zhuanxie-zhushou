@@ -97,3 +97,15 @@ def load_json(path: Path, default=None):
         return json.loads(path.read_text(encoding="utf-8"))
     except Exception:
         return default if default is not None else {}
+
+
+def build_stem(mtime: datetime, keywords: list[str] | None = None,
+               fallback: str = "") -> str:
+    """规范名: 日期_时间_关键词组合; 没有关键词时回落到原文件名标签"""
+    base = f"{mtime:%Y-%m-%d}_{mtime:%H-%M}"
+    if keywords:
+        kw = "-".join(k.strip() for k in keywords if k and k.strip())
+        kw = kw[:28].strip("-")
+        if kw:
+            return f"{base}_{kw}"
+    return f"{base}_{clean_label(fallback) if fallback else '未命名'}"

@@ -441,6 +441,62 @@ class Worker:
         from . import paths as _paths
         return _paths.models_dir()
 
+
+    def _rename_by_keywords(self, task, stem, out_dir, text, total, meta):
+        """转写完成后用关键词重命名输出目录与文件
+
+        只在以下情况跳过: 开关关闭 / 提不出词 / 新目录已存在(避免覆盖)
+        """
+        if not self.settings.get("output", {}).get("auto_rename", True):
+            return stem, out_dir
+        try:
+            from . import keywords as kwmod
+            from .naming import build_stem
+            from datetime import datetime
+
+            words = kwmod.extract(
+                text, self.settings,
+                int(self.settings.get("output", {}).get("keyword_count", 3) or 3),
+                should_cancel=lambda: bool(task.get("cancel")))
+            if not words:
+                return stem, out_dir
+
+            mtime = datetime.strptime(meta.get("mtime", ""), "%Y-%m-%d %H:%M")                 if meta.get("mtime") else datetime.now()
+            new_stem = build_stem(mtime, words)
+            if new_stem == stem:
+                return stem, out_dir
+            new_dir = self.dir_out / new_stem
+            if new_dir.exists():
+                self.log.info("目标目录已存在, 跳过重命名: %s", new_stem)
+                return stem, out_dir
+
+            out_dir.rename(new_dir)
+            for f in list(new_dir.iterdir()):
+                if f.is_file() and f.name.startswith(stem):
+                    f.rename(new_dir / (new_stem + f.name[len(stem):]))
+            # 03_转写 里的同名缓存与文本也一起改
+            for d in (self.dirs["text"],):
+                for f in list(Path(d).glob(f"{stem}.*")):
+                    if f.is_file():
+                        f.rename(f.with_name(new_stem + f.name[len(stem):]))
+
+            outs = dict(task.get("outputs") or {})
+            for k, v in list(outs.items()):
+                if not v:
+                    continue
+                pv = Path(v)
+                if pv.name.startswith(stem):
+                    outs[k] = str(pv.parent / (new_stem + pv.name[len(stem):]))
+            outs["folder"] = str(new_dir)
+            task["outputs"] = outs
+            task["stem"] = new_stem
+            meta["keywords"] = words
+            self.log.info("按关键词重命名: %s -> %s", stem, new_stem)
+            return new_stem, new_dir
+        except Exception as e:
+            self.log.warning("关键词重命名失败, 保留原名: %s", e)
+            return stem, out_dir
+
     def _finish(self, task, stem, out_dir, mp3, segments, total, meta,
                 corrected, llm_doubts, llm_api_ok=False):
         fmt_ts = ts
