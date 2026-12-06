@@ -50,6 +50,10 @@ jobs:
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { $iscc = "C:\Program Files\Inno Setup 6\ISCC.exe" }
           & $iscc "installer\zhuanxie_slim.iss"
+          # GitHub 会丢掉中文文件名, 上传前改成 ASCII
+          Get-ChildItem "dist\*_精简版.exe" | ForEach-Object {
+            Rename-Item $_.FullName "zhuanxie-setup-${{ github.ref_name }}-slim.exe"
+          }
 
       - name: 上传到 Release
         uses: softprops/action-gh-release@v2
@@ -64,7 +68,7 @@ jobs:
 
             > 含离线模型的完整版约 3.3 GB，超过 GitHub 2 GB 单文件限制，需本地构建。
           files: |
-            dist/转写助手_Setup_*_精简版.exe
+            dist/zhuanxie-setup-*-slim.exe
             dist/*.apk
           fail_on_unmatched_files: false
           draft: false

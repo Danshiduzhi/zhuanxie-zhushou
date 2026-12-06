@@ -13,6 +13,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+try:                      # Windows 控制台默认 cp1252, 打印中文会崩
+    sys.stdout.reconfigure(encoding="utf-8")
+except Exception:
+    pass
+
 from backend import ocrcheck  # noqa: E402
 
 FONT_CANDIDATES = [

@@ -9,6 +9,11 @@ import os
 import shutil
 import subprocess
 import sys
+
+try:
+    sys.stdout.reconfigure(encoding="utf-8")
+except Exception:
+    pass
 import tempfile
 import time
 import urllib.error
