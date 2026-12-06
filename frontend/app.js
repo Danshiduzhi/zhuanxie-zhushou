@@ -318,9 +318,15 @@ function taskCard(t) {
     actions.push(btn("delete", t.id, "", "i-trash", "", "danger"));
   }
 
-  const doubts = (t.doubtful || []).slice(0, 5).map((d) =>
-    `<button class="doubt-chip" data-act="play" data-id="${t.id}" data-t="${escapeHtml(d.t)}">` +
-    `<span class="t">${escapeHtml(d.t)}</span>${escapeHtml(d.text)}</button>`).join("");
+  const doubts = (t.doubtful || []).slice(0, 5).map((d) => {
+    const mark = d.verdict
+      ? (d.verdict.includes("一致") && !d.verdict.includes("不")
+          ? '<span class="ok">✓字幕</span>'
+          : d.verdict.includes("不符") ? '<span class="bad">✗字幕</span>' : "")
+      : "";
+    return `<button class="doubt-chip" data-act="play" data-id="${t.id}" data-t="${escapeHtml(d.t)}">` +
+      `<span class="t">${escapeHtml(d.t)}</span>${mark}${escapeHtml(d.text)}</button>`;
+  }).join("");
 
   return `<div class="task" data-id="${escapeHtml(t.id)}">
     <div class="task-top">
@@ -547,6 +553,7 @@ function fillSettings() {
   const out = s.output || {};
   $("setKeepSource").checked = out.keep_source !== false;
   $("setSummary").checked = out.summary !== false;
+  $("setVerify").checked = !!out.verify_subtitle;
   $("setProofread").checked = out.proofread !== false;
 
   $("setWorkRoot").value = s.work_root || "";
@@ -594,6 +601,7 @@ $("saveSettings").addEventListener("click", async () => {
   s.output = {
     keep_source: $("setKeepSource").checked,
     summary: $("setSummary").checked,
+    verify_subtitle: $("setVerify").checked,
     proofread: $("setProofread").checked,
   };
   s.work_root = $("setWorkRoot").value.trim();

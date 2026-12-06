@@ -188,6 +188,10 @@ def build_record_docx(stem: str, meta: dict, transcript_text: str | None,
             set_font(p.add_run(f"[{t}] " if t else ""), size=Pt(11),
                      color=RGBColor(0x88, 0x88, 0x88))
             set_font(p.add_run(d.get("text", "")), size=Pt(11))
+            if d.get("verdict"):
+                set_font(p.add_run(
+                    f"（{d['verdict']}：{d.get('ocr_text') or '—'}）"),
+                    size=Pt(10), color=RGBColor(0x66, 0x66, 0x66))
     else:
         set_font(doc.add_paragraph().add_run("本段无存疑片段。"), size=Pt(11))
     doc.add_heading("备注", 1)

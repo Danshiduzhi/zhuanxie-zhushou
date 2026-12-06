@@ -22,7 +22,7 @@ if getattr(sys, "frozen", False):
 else:
     FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 
-APP_VERSION = "2.0"
+from .version import __version__ as APP_VERSION  # 单一版本来源
 
 
 def create_app(dirs: dict, worker: Worker, token: str) -> Flask:

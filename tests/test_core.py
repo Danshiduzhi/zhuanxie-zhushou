@@ -122,7 +122,8 @@ def test_pick_tier():
     check("4G 显存批量=4", batch2 == 4, str(batch2))
 
     m3, dev3, comp3, batch3 = engine.pick_tier(cpu_strong, "auto")
-    check("强 CPU 用 large-v3/int8", (m3, dev3, comp3) == ("large-v3", "cpu", "int8"), f"{m3}/{dev3}/{comp3}")
+    check("强 CPU 用 turbo/int8", (m3, dev3, comp3) == ("large-v3-turbo", "cpu", "int8"),
+          f"{m3}/{dev3}/{comp3}")
     check("CPU 不开批量", batch3 == 0, str(batch3))
 
     _, dev4, _, _ = engine.pick_tier(cpu_weak, "auto")
@@ -219,6 +220,27 @@ def test_extract_audio():
         check("返回时长", dur > 0, str(dur))
         check("进度收尾到 1", bool(seen) and seen[-1] == 1.0, str(seen[-3:]))
         check("进度单调", all(b >= a for a, b in zip(seen, seen[1:])), str(seen[:8]))
+
+
+def test_ocrcheck():
+    from backend import ocrcheck
+    a = "今天我们来讨论转写助手的进度条问题"
+    b = "今天我们来讨论转写助手的进度条问题。"
+    c = "完全不同的一段内容"
+    check("字幕相似度-几乎相同", ocrcheck.similarity(a, b) > 0.9,
+          f"{ocrcheck.similarity(a, b):.2f}")
+    check("字幕相似度-不同", ocrcheck.similarity(a, c) < 0.35,
+          f"{ocrcheck.similarity(a, c):.2f}")
+    check("归一化去标点", ocrcheck._norm("你好，世界！") == "你好世界")
+    check("空串相似度为0", ocrcheck.similarity("", a) == 0.0)
+
+
+def test_models_catalog():
+    from backend import models
+    check("模型清单含 turbo", "large-v3-turbo" in models.CATALOG)
+    check("每个模型都有仓库", all(m.get("repo") for m in models.CATALOG.values()))
+    ok, msg = models.verify_dir(Path("不存在的目录"))
+    check("缺失目录被识别", ok is False, msg)
 
 
 def main():

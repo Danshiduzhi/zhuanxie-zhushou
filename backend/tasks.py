@@ -415,6 +415,22 @@ class Worker:
             doubtful.append({"t": t.strip(), "text": txt.strip()[:80],
                              "source": "AI校对"})
 
+        # 画面字幕核对: 对存疑片段抽帧 OCR, 用画面里烧录的字幕复核
+        if doubtful and self.settings.get("output", {}).get("verify_subtitle"):
+            try:
+                from . import ocrcheck
+                if ocrcheck.available():
+                    self._update(task, stage="画面字幕核对", progress=0.92)
+                    ocrcheck.verify_doubtful(
+                        Path(task["video_path"]), segments, doubtful,
+                        total=total,
+                        should_cancel=lambda: bool(task.get("cancel")))
+                else:
+                    meta["ocr_skip"] = "未安装 rapidocr_onnxruntime, 已跳过画面字幕核对"
+            except Exception as e:
+                meta["ocr_error"] = str(e)[:150]
+                self.log.warning("画面字幕核对失败: %s", e)
+
         # 转写稿 txt
         lines = [f"# 转录稿: {stem}", f"视频: {meta.get('video')}",
                  f"录制时间: {meta.get('mtime')}",
@@ -426,7 +442,7 @@ class Worker:
             body.append(f"[{t}] {seg['text']}{mark}")
         lines += body or ["(无有效语音内容)"]
         lines += ["---", f"## 存疑片段(共 {len(doubtful)} 处)"]
-        lines += [f"{i+1}. [{d['t']}] {d['text']}" for i, d in enumerate(doubtful)] or ["无"]
+        lines += [_doubt_line(i, d) for i, d in enumerate(doubtful)] or ["无"]
         txt_path = self.dirs["text"] / f"{stem}.txt"
         txt_path.write_text("\n".join(lines), encoding="utf-8")
         save_json(self.dirs["text"] / f"{stem}.segments.json",
@@ -503,3 +519,11 @@ def _segments_text(segments: list, total: float) -> str:
         mark = " [存疑]" if seg.get("doubt") else ""
         lines.append(f"[{t}] {seg['text']}{mark}")
     return "\n".join(lines)
+
+
+def _doubt_line(i: int, d: dict) -> str:
+    """存疑条目的一行文字, 带上画面字幕核对结论"""
+    extra = ""
+    if d.get("verdict"):
+        extra = f"（{d['verdict']}：{d.get('ocr_text') or '—'}）"
+    return f"{i+1}. [{d['t']}] {d['text']}{extra}"

@@ -12,7 +12,8 @@ from pathlib import Path
 from . import applog
 from .naming import VIDEO_EXTS
 
-TIERS = ["auto", "large-v3", "distil-large-v3", "medium", "small", "tiny"]
+TIERS = ["auto", "large-v3-turbo", "large-v3", "distil-large-v3",
+         "medium", "small", "tiny"]
 LOW_PROB_THRESHOLD = -1.0  # 平均对数概率低于此值视为"听不清"
 
 # 国内网络: HuggingFace 直连不通时自动切换镜像
@@ -105,7 +106,8 @@ def pick_tier(hw: dict, tier: str, device_pref: str = "auto") -> tuple:
         if tier != "auto":
             return tier, "cpu", "int8", 0
         if hw.get("cores", 0) >= 8 and hw.get("ram_gb", 0) >= 16:
-            return "large-v3", "cpu", "int8", 0
+            # CPU 上 turbo 比 large-v3 快约 3 倍, 准确率接近, 更适合长音频
+            return "large-v3-turbo", "cpu", "int8", 0
         if hw.get("ram_gb", 0) >= 8:
             return "distil-large-v3", "cpu", "int8", 0
         if hw.get("ram_gb", 0) >= 6:

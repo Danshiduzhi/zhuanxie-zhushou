@@ -77,9 +77,10 @@ def default_settings() -> dict:
                 "api_key": "", "model": "deepseek-chat"},
         "transcribe": {"tier": "auto", "language": "zh", "hotwords": "",
                        "device": "auto"},   # auto | cuda | cpu
-        "output": {"keep_source": True,   # 完成后保留源视频与录音
-                   "summary": True,       # 生成总结提炼
-                   "proofread": True},    # AI 校对
+        "output": {"keep_source": True,      # 完成后保留源视频与录音
+                   "summary": True,          # 生成总结提炼
+                   "proofread": True,        # AI 校对
+                   "verify_subtitle": False},  # 画面字幕 OCR 复核存疑片段
         "ui": {"theme": "system"},
         "work_root": "",
     }
