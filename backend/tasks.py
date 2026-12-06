@@ -200,8 +200,13 @@ class Worker:
                    stop: threading.Event):
         """批量推理不会边跑边吐结果, 靠时间估算让进度条动起来"""
         t0 = time.time()
+        told = False
         while not stop.wait(1.0):
             if task.get("cancel"):
+                # 批量推理无法中途打断, 只能等当前批次收尾; 先给用户一个明确反馈
+                if not told:
+                    told = True
+                    self._update(task, stage="正在取消（等本批转写结束）", save=True)
                 return
             elapsed = time.time() - t0
             frac = min(0.92, elapsed / max(est_seconds, 1.0))
@@ -298,6 +303,15 @@ class Worker:
             meta.update({k: v for k, v in cached["meta"].items() if k != "model"})
             meta["model"] = cache_key
             meta["duration"] = total
+            # 清理幻觉重复(静音循环刷屏), 统计写进 meta
+            try:
+                from . import postprocess as _pp
+                segments, dup_stats = _pp.clean_segments(segments)
+                if any(dup_stats.values()):
+                    meta["dup_clean"] = dup_stats
+                    self.log.info("重复清理: %s", dup_stats)
+            except Exception as e:
+                self.log.warning("重复清理失败: %s", e)
             # 只推进到转写结束位置(70%), 后面还有校对/总结/文档, 不能提前显示 100%
             self._update(task, stage="转写复用", progress=0.70)
             self.log.info("复用转写缓存: %s", stem)
@@ -339,10 +353,18 @@ class Worker:
             threading.Thread(target=self._heartbeat,
                              args=(task, 0.08, 0.62, est, stop_hb),
                              daemon=True).start()
+            scene = tr.get("scene", "auto")
+            from . import postprocess
+            vad = postprocess.vad_params(
+                scene if scene != "auto" else "default",
+                tr.get("vad_overrides") or {})
+            prompt = postprocess.build_prompt(
+                scene if scene != "auto" else "default", tr.get("hotwords", ""))
             try:
                 segments, total = engine.transcribe(
                     wav, model, tr.get("language", "zh"),
-                    tr.get("hotwords", ""), cb, batch_size=batch)
+                    tr.get("hotwords", ""), cb, batch_size=batch,
+                    vad_parameters=vad, initial_prompt=prompt)
             except Exception as e:
                 # 显存不足: 退回 CPU 重跑, 不直接判失败
                 if device == "cuda" and _is_oom(e):
@@ -371,6 +393,15 @@ class Worker:
                 stop_hb.set()
             meta["model"] = cache_key
             meta["duration"] = total
+            # 清理幻觉重复(静音循环刷屏), 统计写进 meta
+            try:
+                from . import postprocess as _pp
+                segments, dup_stats = _pp.clean_segments(segments)
+                if any(dup_stats.values()):
+                    meta["dup_clean"] = dup_stats
+                    self.log.info("重复清理: %s", dup_stats)
+            except Exception as e:
+                self.log.warning("重复清理失败: %s", e)
             # 立即落盘: 即使后续步骤失败也不用重跑识别 (meta 必须带 model,
             # 否则下次启动缓存判定失败会白跑一遍)
             save_json(seg_cache, {"stem": stem, "meta": meta,

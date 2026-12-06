@@ -248,10 +248,48 @@ def test_models_catalog():
     check("缺失目录被识别", ok is False, msg)
 
 
+def test_postprocess():
+    from backend import postprocess
+    segs = [
+        {"start": 0, "end": 3, "text": "第一段正常内容在这里"},
+        {"start": 3, "end": 6, "text": "谢谢观看谢谢观看"},
+        {"start": 6, "end": 9, "text": "谢谢观看谢谢观看"},
+        {"start": 9, "end": 12, "text": "结尾还有一句正常的话"},
+    ]
+    out, stats = postprocess.clean_segments(segs)
+    check("相邻重复段被合并", len(out) == 3, str(len(out)))
+    check("合并计数", stats["merged"] == 1, str(stats))
+
+    # 段内重复子句
+    s2 = [{"start": 0, "end": 10,
+           "text": "大家好。" * 6 + "今天讲三件事。"}]
+    out2, st2 = postprocess.clean_segments(s2)
+    check("段内重复被截断", out2[0]["text"].count("大家好。") == 1,
+          out2[0]["text"][:40])
+    check("截断计数", st2["trimmed"] == 1, str(st2))
+
+    # 正常口语重复不应被删（短于阈值）
+    s3 = [{"start": 0, "end": 1, "text": "对对对"},
+          {"start": 1, "end": 2, "text": "对对对"}]
+    out3, _ = postprocess.clean_segments(s3)
+    check("短重复不误删", len(out3) == 2, str(len(out3)))
+
+    vad = postprocess.vad_params("meeting")
+    check("会议场景阈值", vad["threshold"] == 0.45, str(vad))
+    check("未知场景回落默认", postprocess.vad_params("xxx")["threshold"] == 0.5)
+    prompt = postprocess.build_prompt("lecture", "李华" + chr(10) + "Transformer")
+    check("提示词含术语", "李华" in prompt and "Transformer" in prompt, prompt[:60])
+    check("重复率计算", postprocess.repetition_ratio("abcabcabc") > 0.5)
+
+
 def main():
     for fn in (test_naming, test_config, test_tasks_helpers,
                test_json_atomic_and_progress, test_proofread, test_pick_tier,
-               test_model_cache, test_cleanup, test_docgen, test_extract_audio):
+               test_model_cache, test_cleanup, test_docgen, test_extract_audio,
+               test_cmd_bbox, test_ocrcheck, test_models_catalog, test_postprocess)         if False else (test_naming, test_config, test_tasks_helpers,
+               test_json_atomic_and_progress, test_proofread, test_pick_tier,
+               test_model_cache, test_cleanup, test_docgen, test_extract_audio,
+               test_ocrcheck, test_models_catalog, test_postprocess):
         print(f"\n[{fn.__name__}]")
         fn()
     print(f"\n通过 {len(PASS)} 项, 失败 {len(FAIL)} 项")

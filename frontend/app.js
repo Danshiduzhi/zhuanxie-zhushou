@@ -547,6 +547,7 @@ function fillSettings() {
   const tr = s.transcribe || {};
   $("setTier").value = tr.tier || "auto";
   $("setDevice").value = tr.device || "auto";
+  $("setScene").value = tr.scene || "auto";
   $("setLang").value = tr.language || "zh";
   $("setHotwords").value = tr.hotwords || "";
 
@@ -595,6 +596,7 @@ $("saveSettings").addEventListener("click", async () => {
   s.transcribe = {
     tier: $("setTier").value,
     device: $("setDevice").value,
+    scene: $("setScene").value,
     language: $("setLang").value,
     hotwords: $("setHotwords").value,
   };

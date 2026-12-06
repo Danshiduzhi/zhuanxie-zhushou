@@ -397,16 +397,29 @@ def extract_audio(video: Path, wav_path: Path, mp3_path: Path,
 
 
 def transcribe(wav_path: Path, model, language: str, hotwords: str,
-               progress_cb=None, batch_size: int = 0):
+               progress_cb=None, batch_size: int = 0,
+               vad_parameters: dict | None = None,
+               initial_prompt: str = "",
+               condition_on_previous_text: bool = False):
     """转写 wav -> 分段列表; 进度按已识别段的时间戳估算 (0~1)
 
     batch_size > 0 时使用 faster-whisper 的批量推理(GPU 上吞吐提升明显),
     批量不可用或失败时自动退回逐段推理。
     """
     lang = None if language in ("auto", "", None) else language
-    kw = {"language": lang, "vad_filter": True, "beam_size": 5}
+    kw = {
+        "language": lang,
+        "vad_filter": True,
+        "beam_size": 5,
+        # 长音频关掉跨段条件化: 前面一句错会传染后面, 还会引发循环幻觉
+        "condition_on_previous_text": condition_on_previous_text,
+    }
+    if vad_parameters:
+        kw["vad_parameters"] = vad_parameters
     if hotwords.strip():
         kw["hotwords"] = hotwords.strip()
+    if initial_prompt.strip():
+        kw["initial_prompt"] = initial_prompt.strip()
 
     segments = info = None
     if batch_size and batch_size > 0:
