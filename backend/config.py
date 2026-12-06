@@ -81,7 +81,8 @@ def default_settings() -> dict:
         "output": {"keep_source": True,      # 完成后保留源视频与录音
                    "summary": True,          # 生成总结提炼
                    "proofread": True,        # AI 校对
-                   "verify_subtitle": False},  # 画面字幕 OCR 复核存疑片段
+                   "verify_subtitle": "off",   # off | doubt | sample
+                   "ocr_sample_sec": 60},      # 全片抽样间隔(秒)
         "ui": {"theme": "system"},
         "work_root": "",
     }

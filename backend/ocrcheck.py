@@ -145,6 +145,110 @@ def verify_segment(video: Path, seg: dict, tmp_dir: Path,
             "verdict": verdict}
 
 
+def detect_subtitles(video: Path, probes: int = 3, bottom_ratio: float = 0.30) -> bool:
+    """探测视频底部有没有烧录字幕: 抽几个点, 任一命中即认为有"""
+    if not available():
+        return False
+    tmp_dir = Path(tempfile.mkdtemp(prefix="zx-probe-"))
+    try:
+        dur = 0.0
+        try:
+            from .engine import probe_duration
+            dur = probe_duration(video)
+        except Exception:
+            dur = 0.0
+        if dur <= 0:
+            return False
+        hits = 0
+        for i in range(probes):
+            t = dur * (i + 1) / (probes + 1)
+            png = tmp_dir / f"probe_{i}.png"
+            if not _grab_frame(video, t, png, bottom_ratio):
+                continue
+            if _ocr_text(png).strip():
+                hits += 1
+            try:
+                png.unlink()
+            except OSError:
+                pass
+        applog.get().info("字幕探测: %d/%d 帧命中", hits, probes)
+        return hits > 0
+    finally:
+        try:
+            for f in tmp_dir.glob("*.png"):
+                f.unlink()
+            tmp_dir.rmdir()
+        except Exception:
+            pass
+
+
+def verify_sampled(video: Path, segments: list, total: float,
+                   interval: float = 60.0, bottom_ratio: float = 0.30,
+                   max_items: int = 80, should_cancel=None) -> list:
+    """全片抽样核对: 每 interval 秒抽一帧, 与覆盖该时刻的分段比对
+
+    返回冲突项列表 [{t, text, ocr_text, ocr_sim, verdict}]
+    先探测有无字幕, 没有直接返回空, 避免空跑。
+    """
+    if not available() or total <= 0 or not segments:
+        return []
+    if not detect_subtitles(video, 3, bottom_ratio):
+        return []
+
+    conflicts = []
+    seen_seg = set()          # 同一分段多个采样点只报一次
+    tmp_dir = Path(tempfile.mkdtemp(prefix="zx-sample-"))
+    n = 0
+    try:
+        t = interval / 2
+        while t < total and n < max_items:
+            if should_cancel and should_cancel():
+                break
+            seg = _segment_at(segments, t)
+            if seg is None or seg.get("start") in seen_seg:
+                t += interval
+                continue
+            seen_seg.add(seg.get("start"))
+            png = tmp_dir / f"s_{n}.png"
+            if _grab_frame(video, t, png, bottom_ratio):
+                text = _ocr_text(png)
+                if text.strip():
+                    sim = similarity(seg.get("text", ""), text)
+                    if sim < SIM_AGREE:
+                        conflicts.append({
+                            "t": _fmt(seg.get("start", 0), total),
+                            "text": (seg.get("text") or "")[:80],
+                            "ocr_text": text.strip()[:120],
+                            "ocr_sim": round(sim, 3),
+                            "verdict": ("与画面字幕部分一致" if sim >= SIM_PARTIAL
+                                        else "与画面字幕不符"),
+                            "source": "画面字幕抽样",
+                        })
+                try:
+                    png.unlink()
+                except OSError:
+                    pass
+            n += 1
+            t += interval
+        applog.get().info("全片抽样: %d 帧, 冲突 %d 条", n, len(conflicts))
+        return conflicts
+    finally:
+        try:
+            for f in tmp_dir.glob("*.png"):
+                f.unlink()
+            tmp_dir.rmdir()
+        except Exception:
+            pass
+
+
+def _segment_at(segments: list, t: float):
+    """找覆盖时刻 t 的分段"""
+    for seg in segments:
+        if seg.get("start", 0) <= t <= seg.get("end", 0):
+            return seg
+    return None
+
+
 def verify_doubtful(video: Path, segments: list, doubtful: list, total: float = 0,
                     max_items: int = 30, bottom_ratio: float = 0.30,
                     should_cancel=None) -> list:

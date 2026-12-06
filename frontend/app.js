@@ -554,7 +554,8 @@ function fillSettings() {
   const out = s.output || {};
   $("setKeepSource").checked = out.keep_source !== false;
   $("setSummary").checked = out.summary !== false;
-  $("setVerify").checked = !!out.verify_subtitle;
+  $("setVerify").value = typeof out.verify_subtitle === "string"
+    ? out.verify_subtitle : (out.verify_subtitle ? "doubt" : "off");
   $("setProofread").checked = out.proofread !== false;
 
   $("setWorkRoot").value = s.work_root || "";
@@ -603,7 +604,7 @@ $("saveSettings").addEventListener("click", async () => {
   s.output = {
     keep_source: $("setKeepSource").checked,
     summary: $("setSummary").checked,
-    verify_subtitle: $("setVerify").checked,
+    verify_subtitle: $("setVerify").value,
     proofread: $("setProofread").checked,
   };
   s.work_root = $("setWorkRoot").value.trim();

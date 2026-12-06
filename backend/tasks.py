@@ -458,18 +458,35 @@ class Worker:
             doubtful.append({"t": t.strip(), "text": txt.strip()[:80],
                              "source": "AI校对"})
 
-        # 画面字幕核对: 对存疑片段抽帧 OCR, 用画面里烧录的字幕复核
-        if doubtful and self.settings.get("output", {}).get("verify_subtitle"):
+        # 画面字幕核对: 模式 off / doubt(仅存疑) / sample(全片抽样)
+        vmode = self.settings.get("output", {}).get("verify_subtitle", False)
+        if isinstance(vmode, bool):            # 兼容旧配置
+            vmode = "doubt" if vmode else "off"
+        if vmode != "off" and self.settings.get("output", {}).get("ocr_enabled", True):
             try:
                 from . import ocrcheck
-                if ocrcheck.available():
-                    self._update(task, stage="画面字幕核对", progress=0.92)
-                    ocrcheck.verify_doubtful(
-                        Path(task["video_path"]), segments, doubtful,
-                        total=total,
-                        should_cancel=lambda: bool(task.get("cancel")))
-                else:
+                if not ocrcheck.available():
                     meta["ocr_skip"] = "未安装 rapidocr_onnxruntime, 已跳过画面字幕核对"
+                else:
+                    video_path = Path(task["video_path"])
+                    self._update(task, stage="画面字幕核对", progress=0.92)
+                    if doubtful:
+                        ocrcheck.verify_doubtful(
+                            video_path, segments, doubtful, total=total,
+                            should_cancel=lambda: bool(task.get("cancel")))
+                    if vmode == "sample":
+                        conflicts = ocrcheck.verify_sampled(
+                            video_path, segments, total,
+                            interval=float(self.settings.get("output", {})
+                                           .get("ocr_sample_sec", 60) or 60),
+                            should_cancel=lambda: bool(task.get("cancel")))
+                        # 已在存疑清单里的不再重复加
+                        seen = {(d.get("t"), (d.get("text") or "")[:20]) for d in doubtful}
+                        for c in conflicts:
+                            if (c["t"], c["text"][:20]) in seen:
+                                continue
+                            doubtful.append(c)
+                        meta["ocr_sample_conflicts"] = len(conflicts)
             except Exception as e:
                 meta["ocr_error"] = str(e)[:150]
                 self.log.warning("画面字幕核对失败: %s", e)

@@ -199,9 +199,13 @@
       <div class="row toggle-row">
         <div>
           <div class="toggle-title">画面字幕核对</div>
-          <div class="toggle-desc">对存疑片段抽帧 OCR，用画面里烧录的字幕复核（需 rapidocr）</div>
+          <div class="toggle-desc">抽帧 OCR，用画面里烧录的字幕复核（需 rapidocr）</div>
         </div>
-        <label class="switch"><input type="checkbox" id="setVerify"><span></span></label>
+        <select id="setVerify" style="flex:none;width:150px">
+          <option value="off">关闭</option>
+          <option value="doubt">仅存疑片段</option>
+          <option value="sample">存疑 + 全片抽样</option>
+        </select>
       </div>
     </div>
 
