@@ -115,3 +115,53 @@ def load_manifest(models_root: Path) -> dict:
         return json.loads(p.read_text(encoding="utf-8"))
     except Exception:
         return {}
+
+
+# ---------- 总结模型推荐 ----------
+#
+# 3B(q4 ≈ 2 GB 显存) 可与 Whisper large-v3(≈3 GB) 共存;
+# 7B(q4 ≈ 4.5 GB) 只能独占显存, 必须先卸载 Whisper 再加载, 即"串行"。
+# CPU 上跑 7B 约 4~6 tok/s, 一篇总结要 5 分钟上下, 不推荐。
+
+SUMMARY_MODELS = {
+    "3b": {"name": "Qwen2.5-3B-Instruct-q4", "vram_gb": 2.0, "disk_gb": 2.0,
+           "note": "可与转写模型共存"},
+    "7b": {"name": "Qwen2.5-7B-Instruct-q4", "vram_gb": 4.5, "disk_gb": 4.2,
+           "note": "需独占显存, 串行运行"},
+}
+
+
+def recommend_summary_model(hw: dict, free_disk_gb: float = 0) -> dict:
+    """按硬件推荐要不要装 7B
+
+    返回 {level, model, reason}
+      level: strong_yes / optional / no
+    """
+    cuda = bool(hw.get("cuda"))
+    vram = float(hw.get("vram_gb") or 0)
+    ram = float(hw.get("ram_gb") or 0)
+    cores = int(hw.get("cores") or 0)
+    need_disk = SUMMARY_MODELS["7b"]["disk_gb"]
+
+    if free_disk_gb and free_disk_gb < need_disk:
+        return {"level": "no", "model": "3b",
+                "reason": f"磁盘剩余不足 {need_disk:.0f} GB，建议先用 3B"}
+
+    if not cuda:
+        if cores >= 12 and ram >= 16 and (not free_disk_gb or free_disk_gb >= need_disk):
+            return {"level": "optional", "model": "3b",
+                    "reason": "无独显：7B 在 CPU 上约 5 分钟一篇，可用但慢，默认建议 3B"}
+        return {"level": "no", "model": "3b",
+                "reason": "无独显且 CPU/内存一般，建议只用 3B"}
+
+    if vram >= 12:
+        return {"level": "strong_yes", "model": "7b",
+                "reason": f"{vram:.0f} GB 显存：7B 可与转写模型共存，推荐安装"}
+    if vram >= 8:
+        return {"level": "optional", "model": "3b",
+                "reason": f"{vram:.0f} GB 显存：7B 需独占显存（转写暂停 1~2 分钟），可按需选装"}
+    if vram >= 6:
+        return {"level": "no", "model": "3b",
+                "reason": f"{vram:.0f} GB 显存：装 7B 会挤掉转写模型，建议 3B"}
+    return {"level": "no", "model": "3b",
+            "reason": f"{vram:.0f} GB 显存偏小，建议 3B 或改用云端 API"}

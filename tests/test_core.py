@@ -282,6 +282,29 @@ def test_postprocess():
     check("重复率计算", postprocess.repetition_ratio("abcabcabc") > 0.5)
 
 
+def test_summary_recommend():
+    from backend.models import recommend_summary_model as rec
+    gpu8 = {"cuda": True, "vram_gb": 8, "ram_gb": 16, "cores": 20}
+    gpu16 = {"cuda": True, "vram_gb": 16, "ram_gb": 32, "cores": 16}
+    gpu4 = {"cuda": True, "vram_gb": 4, "ram_gb": 16, "cores": 8}
+    cpu = {"cuda": False, "vram_gb": 0, "ram_gb": 32, "cores": 16}
+
+    d = rec(gpu8)
+    check("8G 显存=可选且默认 3b",
+          d["level"] == "optional" and d["model"] == "3b", str(d))
+    d = rec(gpu16)
+    check("16G 显存=推荐 7b",
+          d["level"] == "strong_yes" and d["model"] == "7b", str(d))
+    d = rec(gpu4)
+    check("4G 显存不建议 7b", d["level"] == "no", str(d))
+    d = rec(cpu)
+    check("无独显不推荐 7b", d["level"] in ("optional", "no"), str(d))
+    d = rec(gpu16, free_disk_gb=2)
+    check("磁盘不足否决 7b",
+          d["level"] == "no" and "磁盘" in d["reason"], str(d))
+    check("推荐都带理由", all(rec(h)["reason"] for h in (gpu8, gpu16, gpu4, cpu)))
+
+
 def main():
     for fn in (test_naming, test_config, test_tasks_helpers,
                test_json_atomic_and_progress, test_proofread, test_pick_tier,
@@ -289,7 +312,8 @@ def main():
                test_cmd_bbox, test_ocrcheck, test_models_catalog, test_postprocess)         if False else (test_naming, test_config, test_tasks_helpers,
                test_json_atomic_and_progress, test_proofread, test_pick_tier,
                test_model_cache, test_cleanup, test_docgen, test_extract_audio,
-               test_ocrcheck, test_models_catalog, test_postprocess):
+               test_ocrcheck, test_models_catalog, test_postprocess,
+               test_summary_recommend):
         print(f"\n[{fn.__name__}]")
         fn()
     print(f"\n通过 {len(PASS)} 项, 失败 {len(FAIL)} 项")
