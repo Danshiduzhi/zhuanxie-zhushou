@@ -51,3 +51,8 @@ testdata/
 # 服务器部署
 .env
 data/
+
+# 核心工程资料（不公开：设计决策、发布流程、作品集/申请材料）
+DESIGN.md
+RELEASE.md
+项目材料/
