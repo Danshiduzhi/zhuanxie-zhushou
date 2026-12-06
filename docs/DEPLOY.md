@@ -28,7 +28,7 @@
 
 ## 方案二：桌面
 
-Windows 用 `dist\转写助手_Setup_*.exe` 安装；Linux/macOS 直接 `python app.py` 运行。
+Windows 用 `dist\Scribe_Setup_*.exe` 安装；Linux/macOS 直接 `python app.py` 运行。
 
 功能全开：本地模型、热词、AI 校对、总结、存疑试听、画面字幕核对、四件套输出。
 所谓"压缩"只体现在**性能自适应**上：显存小就降精度/降档位，没显卡就用 CPU 或 turbo 模型，

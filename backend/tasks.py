@@ -372,7 +372,8 @@ class Worker:
                     wav, model, plan.get("language", "zh"),
                     plan.get("hotwords", ""), cb, batch_size=batch,
                     vad_parameters=vad, initial_prompt=prompt,
-                    beam_size=plan.get("beam_size", 5))
+                    beam_size=plan.get("beam_size", 5),
+                    should_cancel=lambda: bool(task.get("cancel")))
             except Exception as e:
                 # 显存不足: 退回 CPU 重跑, 不直接判失败
                 if device == "cuda" and _is_oom(e):
@@ -395,7 +396,8 @@ class Worker:
                     segments, total = engine.transcribe(
                         wav, model, plan.get("language", "zh"),
                         plan.get("hotwords", ""), cb, batch_size=0,
-                        beam_size=plan.get("beam_size", 5))
+                        beam_size=plan.get("beam_size", 5),
+                        should_cancel=lambda: bool(task.get("cancel")))
                 else:
                     raise
             finally:

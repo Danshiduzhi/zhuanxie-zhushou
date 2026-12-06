@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""转写助手 · 命令行模式 (复用软件内核, 适合无界面/批处理)
+"""Scribe (转写助手) · 命令行模式 (复用软件内核, 适合无界面/批处理)
 
 用法:
   python pipeline.py all [--model large-v3] [--force]   # 处理 01_视频/ 下所有视频
@@ -15,7 +15,7 @@ BASE = Path(__file__).resolve().parent
 
 
 def main():
-    ap = argparse.ArgumentParser(description="转写助手命令行")
+    ap = argparse.ArgumentParser(description="Scribe 命令行")
     ap.add_argument("task", choices=["all", "md2docx"])
     ap.add_argument("md", nargs="?", help="md2docx 用的 Markdown 文件")
     ap.add_argument("--model", default=None, help="large-v3/distil-large-v3/medium/small/tiny")

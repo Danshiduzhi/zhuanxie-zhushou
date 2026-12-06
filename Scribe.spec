@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""转写助手 打包配置
+"""Scribe (转写助手) 打包配置
 
 onedir 模式: 主程序 + _internal 依赖 + 随包资源
 - 前端页面通过 --add-data 打包
@@ -42,7 +42,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name='转写助手',
+    name='Scribe',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -61,5 +61,5 @@ coll = COLLECT(
     strip=False,
     upx=False,
     upx_exclude=[],
-    name='转写助手',
+    name='Scribe',
 )

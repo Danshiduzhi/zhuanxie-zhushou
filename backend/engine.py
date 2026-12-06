@@ -401,7 +401,7 @@ def transcribe(wav_path: Path, model, language: str, hotwords: str,
                vad_parameters: dict | None = None,
                initial_prompt: str = "",
                condition_on_previous_text: bool = False,
-               beam_size: int = 5):
+               beam_size: int = 5, should_cancel=None):
     """转写 wav -> 分段列表; 进度按已识别段的时间戳估算 (0~1)
 
     batch_size > 0 时使用 faster-whisper 的批量推理(GPU 上吞吐提升明显),
@@ -444,6 +444,9 @@ def transcribe(wav_path: Path, model, language: str, hotwords: str,
     result = []
     last_p = 0.0
     for seg in segments:
+        # 批量推理按批吐结果, 每批之间响应取消; 不等整段音频跑完
+        if should_cancel and should_cancel():
+            raise Canceled()
         text = seg.text.strip()
         if text:
             doubt = seg.avg_logprob < LOW_PROB_THRESHOLD

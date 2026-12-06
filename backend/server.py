@@ -94,6 +94,10 @@ def create_app(dirs: dict, worker: Worker, token: str) -> Flask:
     def _js():
         return send_from_directory(FRONTEND, "app.js")
 
+    @app.get("/i18n.js")
+    def _i18n():
+        return send_from_directory(FRONTEND, "i18n.js")
+
     @app.get("/donate.png")
     def _donate():
         f = FRONTEND / "donate.png"
@@ -140,6 +144,15 @@ def create_app(dirs: dict, worker: Worker, token: str) -> Flask:
         })
 
     # ---------- 设置 ----------
+    @app.get("/api/plan")
+    def plan_preview():
+        """切换模式时预览执行计划, 不落盘"""
+        mode = request.args.get("mode", "")
+        s = dict(worker.settings or {})
+        if mode in ("speed", "balanced", "quality"):
+            s["mode"] = mode
+        return jsonify(_plan_info(s))
+
     @app.post("/api/settings")
     def save_settings():
         data = request.get_json(force=True) or {}

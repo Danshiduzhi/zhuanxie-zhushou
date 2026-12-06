@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="转写助手">
+<meta name="apple-mobile-web-app-title" content="Scribe">
 <meta name="theme-color" content="#f5f5f7">
-<title>转写助手</title>
+<title>Scribe</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="style.css">
@@ -32,55 +32,55 @@
 <header class="bar">
   <div class="brand">
     <div class="logo"><svg><use href="#i-mic"/></svg></div>
-    <span>转写助手</span>
+    <span data-mi18n="appName">Scribe</span>
   </div>
   <div class="bar-actions">
-    <button class="round" id="themeBtn" aria-label="主题"><svg><use href="#i-sun"/></svg></button>
-    <button class="round" id="settingBtn" aria-label="设置"><svg><use href="#i-gear"/></svg></button>
+    <button class="round" id="themeBtn" data-mi18n-title="themeTitle" aria-label="主题"><svg><use href="#i-sun"/></svg></button>
+    <button class="round" id="settingBtn" data-mi18n-title="settingTitle" aria-label="设置"><svg><use href="#i-gear"/></svg></button>
   </div>
 </header>
 
 <main>
   <section class="hero" id="hero">
-    <button class="rec-btn" id="recBtn" aria-label="开始录音">
+    <button class="rec-btn" id="recBtn" data-mi18n-title="recStart" aria-label="开始录音">
       <svg class="rec-icon"><use href="#i-mic"/></svg>
       <span class="rec-ring"></span>
     </button>
     <div class="rec-time" id="recTime">00:00</div>
-    <div class="rec-hint" id="recHint">点击开始录音</div>
+    <div class="rec-hint" id="recHint" data-mi18n="recStart">点击开始录音</div>
 
     <div class="alt-actions">
-      <button class="pill" id="fileBtn"><svg><use href="#i-file"/></svg><span>选择音视频</span></button>
-      <button class="pill" id="donateBtn"><svg><use href="#i-heart"/></svg><span>打赏</span></button>
+      <button class="pill" id="fileBtn"><svg><use href="#i-file"/></svg><span data-mi18n="pickMedia">选择音视频</span></button>
+      <button class="pill" id="donateBtn"><svg><use href="#i-heart"/></svg><span data-mi18n="donate">打赏</span></button>
     </div>
     <input type="file" id="fileInput" hidden accept="audio/*,video/*">
   </section>
 
   <section class="panel hidden" id="workPanel">
     <div class="panel-head">
-      <span id="workName">处理中…</span>
+      <span id="workName" data-mi18n="processing">处理中…</span>
       <span class="muted" id="workPct"></span>
     </div>
     <div class="bar"><div class="bar-fill" id="workBar" style="width:0%"></div></div>
     <div class="work-actions">
-      <button class="link" id="cancelBtn">取消</button>
+      <button class="link" id="cancelBtn" data-mi18n="cancel">取消</button>
     </div>
   </section>
 
   <section class="result hidden" id="resultPanel">
     <div class="result-head">
       <div>
-        <div class="result-title" id="resultTitle">转写结果</div>
+        <div class="result-title" id="resultTitle" data-mi18n="resultTitle">转写结果</div>
         <div class="muted" id="resultMeta"></div>
       </div>
       <button class="round small" id="closeResult" aria-label="关闭"><svg><use href="#i-x"/></svg></button>
     </div>
     <textarea id="resultText" class="result-text" spellcheck="false"></textarea>
     <div class="result-actions">
-      <button class="pill" id="copyBtn"><svg><use href="#i-copy"/></svg><span>复制</span></button>
-      <button class="pill" id="saveBtn"><svg><use href="#i-download"/></svg><span>保存</span></button>
-      <button class="pill" id="shareBtn" hidden><svg><use href="#i-share"/></svg><span>分享</span></button>
-      <button class="pill accent" id="aiBtn"><svg><use href="#i-spark"/></svg><span>AI 整理</span></button>
+      <button class="pill" id="copyBtn"><svg><use href="#i-copy"/></svg><span data-mi18n="copy">复制</span></button>
+      <button class="pill" id="saveBtn"><svg><use href="#i-download"/></svg><span data-mi18n="save">保存</span></button>
+      <button class="pill" id="shareBtn" hidden><svg><use href="#i-share"/></svg><span data-mi18n="share">分享</span></button>
+      <button class="pill accent" id="aiBtn"><svg><use href="#i-spark"/></svg><span data-mi18n="aiOrganize">AI 整理</span></button>
     </div>
   </section>
 </main>
@@ -89,95 +89,105 @@
 <div class="sheet-mask hidden" id="sheetMask"></div>
 <div class="sheet hidden" id="sheet">
   <div class="sheet-head">
-    <span>设置</span>
+    <span data-mi18n="settings">设置</span>
     <button class="round small" id="sheetClose"><svg><use href="#i-x"/></svg></button>
   </div>
   <div class="sheet-body">
     <div class="group">
-      <div class="group-title">语音识别</div>
+      <div class="group-title" data-mi18n="uiLang">界面语言</div>
       <label class="field">
-        <span>服务商</span>
+        <span data-mi18n="uiLangLabel">语言</span>
+        <select id="uiLang">
+          <option value="zh">简体中文</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+    </div>
+    <div class="group">
+      <div class="group-title" data-mi18n="groupAsr">语音识别</div>
+      <label class="field">
+        <span data-mi18n="provider">服务商</span>
         <select id="asrProvider">
-          <option value="siliconflow">硅基流动 SiliconFlow</option>
+          <option value="siliconflow" data-mi18n="providerSf">硅基流动 SiliconFlow</option>
           <option value="openai">OpenAI</option>
-          <option value="custom">自定义（OpenAI 兼容）</option>
+          <option value="custom" data-mi18n="providerCustom">自定义（OpenAI 兼容）</option>
         </select>
       </label>
       <label class="field">
-        <span>接口地址</span>
+        <span data-mi18n="baseUrl">接口地址</span>
         <input id="asrBase" placeholder="https://api.siliconflow.cn/v1" autocomplete="off">
       </label>
       <label class="field">
-        <span>API Key</span>
+        <span data-mi18n="apiKey">API Key</span>
         <input id="asrKey" type="password" placeholder="sk-…" autocomplete="off">
       </label>
       <label class="field">
-        <span>模型</span>
+        <span data-mi18n="model">模型</span>
         <input id="asrModel" placeholder="FunAudioLLM/SenseVoiceSmall" autocomplete="off">
       </label>
       <label class="field">
-        <span>语言</span>
+        <span data-mi18n="language">语言</span>
         <select id="asrLang">
-          <option value="zh">中文</option>
-          <option value="en">英文</option>
-          <option value="ja">日文</option>
-          <option value="auto">自动</option>
+          <option value="zh" data-mi18n="langZh">中文</option>
+          <option value="en" data-mi18n="langEn">英文</option>
+          <option value="ja" data-mi18n="langJa">日文</option>
+          <option value="auto" data-mi18n="langAuto">自动</option>
         </select>
       </label>
     </div>
 
     <div class="group">
-      <div class="group-title">AI 整理（可选）</div>
+      <div class="group-title" data-mi18n="groupAI">AI 整理（可选）</div>
       <label class="field">
-        <span>地址</span>
+        <span data-mi18n="addr">地址</span>
         <input id="llmBase" placeholder="https://api.deepseek.com/v1" autocomplete="off">
       </label>
       <label class="field">
-        <span>Key</span>
+        <span data-mi18n="key">Key</span>
         <input id="llmKey" type="password" placeholder="sk-…" autocomplete="off">
       </label>
       <label class="field">
-        <span>模型</span>
+        <span data-mi18n="model">模型</span>
         <input id="llmModel" placeholder="deepseek-chat" autocomplete="off">
       </label>
       <div class="switch-row">
         <div>
-          <div>智能校对</div>
-          <div class="muted small">修正错别字、补标点</div>
+          <div data-mi18n="proof">智能校对</div>
+          <div class="muted small" data-mi18n="proofDesc">修正错别字、补标点</div>
         </div>
         <label class="switch"><input type="checkbox" id="optProof"><span></span></label>
       </div>
       <div class="switch-row">
         <div>
-          <div>生成总结</div>
-          <div class="muted small">摘要、要点、行动项</div>
+          <div data-mi18n="summary">生成总结</div>
+          <div class="muted small" data-mi18n="summaryDesc">摘要、要点、行动项</div>
         </div>
         <label class="switch"><input type="checkbox" id="optSummary"><span></span></label>
       </div>
     </div>
 
     <div class="group">
-      <div class="group-title">自建服务（可选，填了就用电脑/服务器跑）</div>
+      <div class="group-title" data-mi18n="groupServer">自建服务（可选，填了就用电脑/服务器跑）</div>
       <label class="field">
-        <span>地址</span>
+        <span data-mi18n="addr">地址</span>
         <input id="srvUrl" placeholder="https://zx.example.com" autocomplete="off">
       </label>
       <label class="field">
-        <span>令牌</span>
+        <span data-mi18n="token">令牌</span>
         <input id="srvToken" type="password" placeholder="ZX_TOKEN" autocomplete="off">
       </label>
       <div class="switch-row">
         <div>
-          <div>使用自建服务转写</div>
-          <div class="muted small">开启后录音上传到自己的电脑/服务器，用本地大模型识别</div>
+          <div data-mi18n="srvUse">使用自建服务转写</div>
+          <div class="muted small" data-mi18n="srvUseDesc">开启后录音上传到自己的电脑/服务器，用本地大模型识别</div>
         </div>
         <label class="switch"><input type="checkbox" id="srvEnabled"><span></span></label>
       </div>
-      <button class="save-btn" id="srvTest" style="margin-top:10px;background:var(--card-2);color:var(--text)">测试连接</button>
+      <button class="save-btn" id="srvTest" style="margin-top:10px;background:var(--card-2);color:var(--text)" data-mi18n="testConn">测试连接</button>
     </div>
 
-    <button class="save-btn" id="saveSetting">保存设置</button>
-    <p class="foot">所有 Key 只保存在本机浏览器，不会上传到任何服务器。<br>录音与识别直接调用你选择的 API 服务。</p>
+    <button class="save-btn" id="saveSetting" data-mi18n="saveSettings">保存设置</button>
+    <p class="foot" data-mi18n="foot">所有 Key 只保存在本机浏览器，不会上传到任何服务器。<br>录音与识别直接调用你选择的 API 服务。</p>
   </div>
 </div>
 
@@ -185,17 +195,18 @@
 <div class="modal hidden" id="donateModal">
   <div class="modal-box">
     <div class="modal-head">
-      <span>支持一下</span>
+      <span data-mi18n="support">支持一下</span>
       <button class="round small" id="donateClose"><svg><use href="#i-x"/></svg></button>
     </div>
-    <p class="donate-sub">如果它帮你省下了时间，一杯咖啡就是支持。</p>
+    <p class="donate-sub" data-mi18n="donateSub">如果它帮你省下了时间，一杯咖啡就是支持。</p>
     <div class="qr-wrap"><img src="donate.png" alt="赞赏码"></div>
-    <p class="donate-foot">感谢你的支持 ♥</p>
+    <p class="donate-foot" data-mi18n="donateFoot">感谢你的支持 ♥</p>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

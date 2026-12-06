@@ -1,4 +1,4 @@
-/* 转写助手 手机端 Service Worker: 缓存界面外壳, 断网也能打开 */
+/* Scribe 手机端 Service Worker: 缓存界面外壳, 断网也能打开 */
 const CACHE = "zx-mobile-v1";
 const ASSETS = [
   "./",

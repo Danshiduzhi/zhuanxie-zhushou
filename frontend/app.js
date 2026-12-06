@@ -1,4 +1,4 @@
-/* 转写助手 · 前端逻辑 */
+/* 转写助手 / Scribe · 前端逻辑 */
 "use strict";
 
 const $ = (id) => document.getElementById(id);
@@ -24,14 +24,16 @@ async function api(path, opts = {}) {
 /* ---------- 主题 ---------- */
 const THEMES = ["system", "light", "dark"];
 const THEME_ICON = { system: "i-sun", light: "i-sun", dark: "i-moon" };
-const THEME_NAME = { system: "跟随系统", light: "浅色", dark: "深色" };
+const themeName = (mode) => ({
+  system: t("themeNameSystem"), light: t("themeNameLight"), dark: t("themeNameDark"),
+}[mode] || mode);
 
 function applyTheme(mode) {
   document.documentElement.dataset.theme = mode;
   const btn = $("themeBtn");
   btn.querySelector("use").setAttribute("href",
     mode === "dark" ? "#i-moon" : mode === "light" ? "#i-sun" : "#i-gear");
-  btn.title = "主题：" + THEME_NAME[mode] + "（点击切换）";
+  btn.title = t("themeTitle") + (LANG === "zh" ? "：" : ": ") + themeName(mode);
 }
 
 let themeMode = localStorage.getItem("zx-theme") || "system";
@@ -41,7 +43,7 @@ $("themeBtn").addEventListener("click", () => {
   themeMode = THEMES[(THEMES.indexOf(themeMode) + 1) % THEMES.length];
   localStorage.setItem("zx-theme", themeMode);
   applyTheme(themeMode);
-  toast("主题：" + THEME_NAME[themeMode]);
+  toast(t("themeToast") + themeName(themeMode));
 });
 
 /* ---------- 提示 ---------- */
@@ -95,7 +97,7 @@ let picking = false;
 let pickLockUntil = 0;
 
 function showUpload(name, idx, total) {
-  $("uploadName").textContent = `正在添加 (${idx}/${total})：${name}`;
+  $("uploadName").textContent = tf("addingCount", { i: idx, n: total, name });
   $("uploadBar").style.width = "0%";
   $("uploadBox").classList.remove("hidden");
   $("dropZone").classList.add("busy");
@@ -140,7 +142,7 @@ async function drainQueue() {
       const f = uploadQueue.shift();
       idx += 1;
       const ok = await uploadOne(f, idx, total);
-      toast(ok ? `已添加：${f.name}` : `添加失败：${f.name}`);
+      toast(ok ? tf("added", { name: f.name }) : tf("addFail", { name: f.name }));
     }
   } finally {
     uploading = false;
@@ -154,7 +156,7 @@ function enqueue(files) {
   const list = [...files];
   if (!list.length) return;
   list.forEach((f) => uploadQueue.push(f));
-  toast(`已接收 ${list.length} 个文件，正在逐个添加…`);
+  toast(tf("received", { n: list.length }));
   drainQueue();
 }
 
@@ -162,12 +164,12 @@ $("uploadCancel").addEventListener("click", () => {
   if (currentXhr) { try { currentXhr.abort(); } catch (e) {} }
   uploadQueue.length = 0;
   hideUpload();
-  toast("已取消添加");
+  toast(t("toastCanceledAdd"));
 });
 
 $("pickBtn").addEventListener("click", async () => {
   if (uploading || picking || Date.now() < pickLockUntil) {
-    toast("正在添加文件，请稍候…");
+    toast(t("waitUpload"));
     return;
   }
   picking = true;
@@ -180,7 +182,7 @@ $("pickBtn").addEventListener("click", async () => {
             method: "POST",
             body: JSON.stringify({ paths }),
           });
-          toast(`已添加 ${paths.length} 个任务`);
+          toast(tf("addedCount", { n: paths.length }));
           refresh(true);
         }
         return;
@@ -213,7 +215,7 @@ dz.addEventListener("drop", (e) => {
   const files = [...(e.dataTransfer.files || [])].filter((f) =>
     /\.(mp4|mkv|mov|avi|flv|webm|wmv|m4v|ts|mpg|mpeg|3gp|rmvb|mp3|m4a|aac|wav|flac|ogg|wma|amr)$/i
       .test(f.name));
-  if (!files.length) { toast("没有可处理的音视频文件"); return; }
+  if (!files.length) { toast(t("toastNoFile")); return; }
   enqueue(files);
 });
 
@@ -231,7 +233,7 @@ async function refresh(force = false) {
     renderAll();
   } catch (e) {
     if (e.message === "unauthorized") {
-      toast("连接已失效，请重新打开软件");
+      toast(t("sessionExpired"));
     }
   } finally {
     polling = false;
@@ -245,20 +247,20 @@ document.addEventListener("visibilitychange", () => {
 refresh(true);
 
 /* ---------- 渲染 ---------- */
-const STATUS_TEXT = {
-  queued: "排队中", running: "处理中", done: "已完成",
-  failed: "失败", interrupted: "已中断", canceled: "已取消",
-};
 const STATUS_ICON = {
   queued: "i-clock", running: "i-refresh", done: "i-check",
   failed: "i-alert", interrupted: "i-alert", canceled: "i-x",
 };
 
+const SOURCE_KEY = {
+  "语音置信度低": "srcLowConf", "AI校对": "srcProof", "画面字幕抽样": "srcOcr",
+};
+
 function fmtDuration(sec) {
   if (!sec) return "";
   const m = Math.round(sec / 60);
-  if (m < 60) return `${m} 分钟`;
-  return `${Math.floor(m / 60)} 小时 ${m % 60} 分`;
+  if (m < 60) return tf("durMinutes", { m });
+  return tf("durHours", { h: Math.floor(m / 60), m: m % 60 });
 }
 
 /** 从 stem（2026-08-31_15-30_理财咨询）拆出时间与内容标签 */
@@ -278,12 +280,12 @@ function splitStem(stem, fallbackName) {
 function subText(t, pct) {
   const status = t.status || "queued";
   const parts = [];
-  if (status === "running") parts.push(`${t.stage || ""} ${pct}%`);
-  else if (status === "done") parts.push((t.meta || {}).model || "已完成");
-  else if (status === "failed") parts.push("处理失败");
-  else if (status === "canceled") parts.push("已取消");
-  else if (status === "interrupted") parts.push("程序中断，可重试");
-  else parts.push("排队中");
+  if (status === "running") parts.push(`${stageName(t.stage || "")} ${pct}%`);
+  else if (status === "done") parts.push((t.meta || {}).model || t("stageDone"));
+  else if (status === "failed") parts.push(t("failProcessing"));
+  else if (status === "canceled") parts.push(t("stageCanceled"));
+  else if (status === "interrupted") parts.push(t("interruptedRetry"));
+  else parts.push(t("stageQueued"));
   if (t.meta && t.meta.video && status !== "done") parts.push(t.meta.video);
   return parts.join(" · ");
 }
@@ -305,16 +307,16 @@ function taskCard(t) {
   const actions = [];
   if (status === "done") {
     if (outs.record) {
-      actions.push(btn("open-doc", t.id, outs.record, "i-file", "打开记录"));
+      actions.push(btn("open-doc", t.id, outs.record, "i-file", t("openDoc")));
     }
-    actions.push(btn("open-folder", t.id, outs.folder || outs.record, "i-folder", "位置"));
+    actions.push(btn("open-folder", t.id, outs.folder || outs.record, "i-folder", t("openFolder")));
     actions.push(btn("delete", t.id, "", "i-trash", "", "danger"));
   } else if (status === "running") {
-    actions.push(btn("cancel", t.id, "", "i-x", "取消"));
+    actions.push(btn("cancel", t.id, "", "i-x", t("cancel")));
   } else if (status === "queued") {
-    actions.push(btn("cancel", t.id, "", "i-x", "取消"));
+    actions.push(btn("cancel", t.id, "", "i-x", t("cancel")));
   } else {
-    actions.push(btn("retry", t.id, "", "i-refresh", "重试"));
+    actions.push(btn("retry", t.id, "", "i-refresh", t("retry")));
     actions.push(btn("delete", t.id, "", "i-trash", "", "danger"));
   }
 
@@ -372,8 +374,8 @@ function renderAll() {
   const done = tasks.filter((t) => t.status === "done")
     .sort((a, b) => (a.created || 0) - (b.created || 0));   // 时间升序：早的在上
 
-  $("activeCount").textContent = active.length ? `${active.length} 个` : "";
-  $("historyCount").textContent = done.length ? `共 ${done.length} 个` : "";
+  $("activeCount").textContent = active.length ? tf("countActive", { n: active.length }) : "";
+  $("historyCount").textContent = done.length ? tf("countTotal", { n: done.length }) : "";
 
   // 进行中/已完成分别比对: 历史列表只在增删时重建; 进行中列表只有结构变化才重建,
   // 纯进度跳动走原地补丁(不重建按钮, 不打断 hover/点击)
@@ -385,7 +387,7 @@ function renderAll() {
     lastActiveSig = aSig;
     $("taskList").innerHTML = active.length
       ? active.map(taskCard).join("")
-      : '<div class="empty">还没有进行中的任务</div>';
+      : `<div class="empty">${escapeHtml(t("emptyActive"))}</div>`;
     rendered = true;
     patchProgress(active);
   } else {
@@ -396,7 +398,7 @@ function renderAll() {
     lastDoneSig = dSig;
     $("historyList").innerHTML = done.length
       ? done.map(taskCard).join("")
-      : '<div class="empty">还没有完成的任务</div>';
+      : `<div class="empty">${escapeHtml(t("emptyDone"))}</div>`;
     rendered = true;   // 历史卡片也有按钮, 重建后同样要绑事件
   }
 
@@ -438,12 +440,12 @@ function bindActions() {
         else if (act === "cancel") await api(`/api/tasks/${id}/cancel`, { method: "POST" });
         else if (act === "delete") {
           await api(`/api/tasks/${id}/delete`, { method: "POST" });
-          toast("已删除任务记录");
+          toast(t("toastDeleted"));
         } else if (act === "open-folder") await openPath(path);
         else if (act === "open-doc") await openFile(path);
         else if (act === "play") openPlayer(id, t);
       } catch (err) {
-        toast("操作失败：" + err.message);
+        toast(t("opFail") + err.message);
       }
       refresh(true);
     };
@@ -451,7 +453,7 @@ function bindActions() {
 }
 
 async function openPath(path) {
-  if (!path) { toast("没有可打开的位置"); return; }
+  if (!path) { toast(t("noPath")); return; }
   if (hasPyw()) {
     try { await window.pywebview.api.show_in_folder(path); return; } catch (e) {}
   }
@@ -476,7 +478,7 @@ function openPlayer(taskId, t) {
   const task = (state.tasks || []).find((x) => x.id === taskId);
   const d = ((task || {}).doubtful || []).find((x) => x.t === t);
   $("doubtDesc").textContent = d
-    ? `[${d.t}] ${d.text}（${d.source || ""}）` : "";
+    ? `[${d.t}] ${d.text}（${t(SOURCE_KEY[d.source]) || d.source || ""}）` : "";
   $("playerModal").classList.remove("hidden");
   // MM:SS 或 HH:MM:SS 都要换算成总秒数, 不能只取最后一段
   const sec = (t || "0").split(":").reduce((acc, x) => acc * 60 + (parseInt(x, 10) || 0), 0);
@@ -502,13 +504,13 @@ $("donateClose").addEventListener("click", () => {
 /* ---------- 日志 ---------- */
 $("logBtn").addEventListener("click", async () => {
   $("logModal").classList.remove("hidden");
-  $("logText").textContent = "加载中…";
+  $("logText").textContent = t("logLoading");
   try {
     const r = await api("/api/log");
-    $("logText").textContent = r.log || "（暂无日志）";
+    $("logText").textContent = r.log || t("logEmpty");
     $("logText").scrollTop = $("logText").scrollHeight;
   } catch (e) {
-    $("logText").textContent = "读取失败：" + e.message;
+    $("logText").textContent = t("logFail") + e.message;
   }
 });
 $("logClose").addEventListener("click", () => $("logModal").classList.add("hidden"));
@@ -530,6 +532,22 @@ const PROVIDER_MODELS = {
   custom: "",
 };
 
+/** 执行计划说明, 按界面语言拼装（后端 text 只有中文） */
+function planText(plan) {
+  if (!plan || !plan.mode) return "—";
+  const short = {
+    speed: t("modeShortSpeed"), balanced: t("modeShortBalanced"), quality: t("modeShortQuality"),
+  }[plan.mode] || plan.mode;
+  const bits = [LANG === "zh" ? `${short}模式` : `${short} mode`];
+  bits.push(`${t("planModel")} ${plan.tier || ""}`.trim());
+  if (plan.batch) bits.push(`${t("planBatch")} ${plan.batch}`);
+  const vm = { off: t("planOff"), doubt: t("planDoubt"), sample: t("planSample") }[plan.verify] || t("planOff");
+  bits.push(LANG === "zh" ? `${t("planVerify")}${vm}` : `${t("planVerify")}: ${vm}`);
+  if (!plan.proofread) bits.push(t("planNoProof"));
+  if (!plan.summary) bits.push(t("planNoSummary"));
+  return bits.join(" · ");
+}
+
 function fillSettings() {
   const s = state.settings;
   if (!s) return;
@@ -546,7 +564,7 @@ function fillSettings() {
 
   $("setMode").value = s.mode || "quality";
   const plan = state.plan || {};
-  $("planBox").textContent = plan.text || "—";
+  $("planBox").textContent = planText(plan);
   const tr = s.transcribe || {};
   $("setTier").value = tr.tier || "auto";
   $("setDevice").value = tr.device || "auto";
@@ -568,19 +586,19 @@ function fillSettings() {
 
   const hw = state.hardware || {};
   const tierHint = hw.cuda
-    ? "large-v3（GPU 加速）"
+    ? t("hwTierGpu")
     : (hw.cores >= 8 && hw.ram_gb >= 16)
-      ? "large-v3（CPU）"
-      : (hw.ram_gb >= 8 ? "distil-large-v3" : "medium 或 small");
+      ? t("hwTierCpuBig")
+      : (hw.ram_gb >= 8 ? t("hwTierMid") : t("hwTierLow"));
   const gpuLine = hw.cuda
-    ? `${escapeHtml(hw.gpu_name || "NVIDIA 显卡")}` +
-      (hw.vram_gb ? ` · ${hw.vram_gb} GB 显存` : "")
-    : "无独显";
+    ? `${escapeHtml(hw.gpu_name || t("hwGpu"))}` +
+      (hw.vram_gb ? ` · ${hw.vram_gb} GB ${t("hwVram")}` : "")
+    : t("hwNoGpu");
   $("hwBox").innerHTML =
-    `<b>本机</b>：${gpuLine}` +
-    ` · ${hw.cores || "?"} 核 · ${hw.ram_gb || "?"} GB 内存<br>` +
-    `<b>建议档位</b>：${tierHint}` +
-    (hw.cuda && hw.vram_gb ? `　<b>显存</b>：${hw.vram_gb} GB` : "");
+    `<b>${t("hwMachine")}</b>：${gpuLine}` +
+    ` · ${hw.cores || "?"} ${t("hwCores")} · ${hw.ram_gb || "?"} ${t("hwRam")}<br>` +
+    `<b>${t("hwAdvice")}</b>：${tierHint}` +
+    (hw.cuda && hw.vram_gb ? `　<b>${t("hwVram")}</b>：${hw.vram_gb} GB` : "");
 }
 
 $("setProvider").addEventListener("change", () => {
@@ -592,9 +610,8 @@ $("setProvider").addEventListener("change", () => {
 $("setMode").addEventListener("change", async () => {
   // 切模式后立刻拉一次计划说明, 不保存也能看到效果
   try {
-    const r = await api("/api/state");
-    state.plan = r.plan;
-    $("planBox").textContent = "切换后：" + ((r.plan || {}).text || "");
+    const r = await api("/api/plan?mode=" + encodeURIComponent($("setMode").value));
+    $("planBox").textContent = t("switching") + planText(r);
   } catch (e) { /* 忽略 */ }
 });
 
@@ -625,11 +642,31 @@ $("saveSettings").addEventListener("click", async () => {
   s.work_root = $("setWorkRoot").value.trim();
   try {
     const r = await api("/api/settings", { method: "POST", body: JSON.stringify(s) });
-    toast("设置已保存");
-    $("settingsHint").textContent = "已保存 " + new Date().toLocaleTimeString();
+    toast(t("toastSaved"));
+    $("settingsHint").textContent = t("savedPrefix") + new Date().toLocaleTimeString();
     if (r.root && state.dirs) state.dirs.root = r.root;
     refresh(true);
   } catch (e) {
-    toast("保存失败：" + e.message);
+    toast(t("toastSaveFail") + e.message);
   }
 });
+
+/* ---------- 界面语言 ---------- */
+$("setUiLang").addEventListener("change", () => {
+  applyLang($("setUiLang").value);
+});
+
+// 语言切换后 app.js 动态内容也随之重绘
+window.__onLangChange = () => {
+  applyTheme(themeMode);
+  lastActiveSig = lastDoneSig = lastStateJSON = lastSettingsSig = "";
+  if (state.tasks) renderAll();
+  // 焦点在下拉框上时 renderAll 会跳过回填, 这里强制按新语言重画设置页
+  if (currentView === "settings" && state.settings) {
+    fillSettings();
+    lastSettingsSig = JSON.stringify(state.settings);
+  }
+};
+
+// 首屏: 应用记住/系统推断的语言
+applyLang(LANG);

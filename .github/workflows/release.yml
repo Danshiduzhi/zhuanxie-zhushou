@@ -1,12 +1,12 @@
 # 打 tag 时自动构建 Windows 安装包并挂到 Release
 #
 # 用法:
-#   git tag v2.0 && git push origin v2.0
+#   git tag v2.3 && git push origin v2.3
 #
-# 产物: 转写助手_Setup_<tag>_精简版.exe（不含 2.9 GB 离线模型, 首次转写时联网下载）
+# 产物: Scribe_Setup_<tag>-slim.exe（不含 2.9 GB 离线模型, 首次转写时联网下载）
 # 完整离线版（含模型, 约 3.3 GB）超过 GitHub 单文件 2 GB 限制, 只能本地构建后走网盘分发。
 
-name: 发布 Windows 安装包
+name: Release Scribe for Windows
 
 on:
   push:
@@ -36,39 +36,49 @@ jobs:
           choco install ffmpeg innosetup -y --no-progress
 
       - name: 打包主程序
-        run: python -m PyInstaller --noconfirm 转写助手.spec
+        run: python -m PyInstaller --noconfirm Scribe.spec
 
       - name: 放入 ffmpeg
         shell: pwsh
         run: |
           $ff = (Get-Command ffmpeg).Source
-          Copy-Item $ff "dist\转写助手\ffmpeg.exe"
+          Copy-Item $ff "dist\Scribe\ffmpeg.exe"
 
       - name: 生成安装包（精简版）
         shell: pwsh
         run: |
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { $iscc = "C:\Program Files\Inno Setup 6\ISCC.exe" }
-          & $iscc "installer\zhuanxie_slim.iss"
+          & $iscc "installer\scribe_slim.iss"
           # GitHub 会丢掉中文文件名, 上传前改成 ASCII
-          Get-ChildItem "dist\*_精简版.exe" | ForEach-Object {
-            Rename-Item $_.FullName "zhuanxie-setup-${{ github.ref_name }}-slim.exe"
+          Get-ChildItem "dist\Scribe_Setup_*-slim.exe" | ForEach-Object {
+            Rename-Item $_.FullName "scribe-setup-${{ github.ref_name }}-slim.exe"
           }
 
       - name: 上传到 Release
         uses: softprops/action-gh-release@v2
         with:
-          name: 转写助手 ${{ github.ref_name }}
+          name: Scribe ${{ github.ref_name }}
           body: |
+            ## Scribe ${{ github.ref_name }}
+
+            Audio & video to text, offline and private.
+
+            - Windows: download `Scribe_Setup_2.3-slim.exe` and install
+            - First run downloads the speech model (~2.9 GB, HuggingFace mirror supported)
+            - Android: `Scribe_Android_v2.3.apk`
+
+            ---
+
             ## 转写助手 ${{ github.ref_name }}
 
-            - 下载 `转写助手_Setup_2.0_精简版.exe`（679 MB）安装即可使用
+            - Windows：下载 `Scribe_Setup_2.3-slim.exe` 安装即可使用
             - 首次转写会自动下载识别模型（约 2.9 GB，走 hf-mirror 国内镜像）
-            - 手机端：`转写助手_Android_v2.0.apk`
+            - 手机端：`Scribe_Android_v2.3.apk`
 
             > 含离线模型的完整版约 3.3 GB，超过 GitHub 2 GB 单文件限制，需本地构建。
           files: |
-            dist/zhuanxie-setup-*-slim.exe
+            dist/scribe-setup-*-slim.exe
             dist/*.apk
           fail_on_unmatched_files: false
           draft: false

@@ -34,25 +34,25 @@
   <div class="brand">
     <div class="logo"><svg><use href="#i-mic"/></svg></div>
     <div class="brand-text">
-      <span class="brand-name">转写助手</span>
-      <span class="brand-sub">音视频 → 文字</span>
+      <span class="brand-name" data-i18n="appName">转写助手</span>
+      <span class="brand-sub" data-i18n="appSub">音视频 → 文字</span>
     </div>
   </div>
 
   <nav class="segmented" role="tablist">
-    <button class="seg active" data-view="tasks" role="tab">任务</button>
-    <button class="seg" data-view="history" role="tab">历史</button>
-    <button class="seg" data-view="settings" role="tab">设置</button>
+    <button class="seg active" data-view="tasks" role="tab" data-i18n="tabTasks">任务</button>
+    <button class="seg" data-view="history" role="tab" data-i18n="tabHistory">历史</button>
+    <button class="seg" data-view="settings" role="tab" data-i18n="tabSettings">设置</button>
     <button class="seg donate-seg" id="donateBtn" role="tab">
-      <svg><use href="#i-heart"/></svg><span>打赏</span>
+      <svg><use href="#i-heart"/></svg><span data-i18n="tabDonate">打赏</span>
     </button>
   </nav>
 
   <div class="top-actions">
-    <button class="icon-btn" id="themeBtn" title="切换主题" aria-label="切换主题">
+    <button class="icon-btn" id="themeBtn" data-i18n-title="themeTitle" title="切换主题" aria-label="切换主题">
       <svg><use href="#i-sun"/></svg>
     </button>
-    <button class="icon-btn" id="logBtn" title="查看日志" aria-label="查看日志">
+    <button class="icon-btn" id="logBtn" data-i18n-title="logBtnTitle" title="查看日志" aria-label="查看日志">
       <svg><use href="#i-file"/></svg>
     </button>
   </div>
@@ -64,11 +64,11 @@
     <div id="dropZone" class="dropzone">
       <div class="dropzone-inner">
         <div class="drop-icon"><svg><use href="#i-upload"/></svg></div>
-        <h1 class="drop-title">把视频或录音拖到这里</h1>
-        <p class="drop-sub">支持 mp4、mov、mkv、mp3、wav 等常见格式，可一次添加多个</p>
+        <h1 class="drop-title" data-i18n="dropTitle">把视频或录音拖到这里</h1>
+        <p class="drop-sub" data-i18n="dropSub">支持 mp4、mov、mkv、mp3、wav 等常见格式，可一次添加多个</p>
         <div class="drop-actions">
           <button class="btn primary" id="pickBtn">
-            <svg><use href="#i-plus"/></svg><span>选择文件</span>
+            <svg><use href="#i-plus"/></svg><span data-i18n="pickFile">选择文件</span>
           </button>
         </div>
       </div>
@@ -76,15 +76,15 @@
              accept=".mp4,.mkv,.mov,.avi,.flv,.webm,.wmv,.m4v,.ts,.mpg,.mpeg,.3gp,.mp3,.m4a,.aac,.wav,.flac,.ogg,.wma,.amr">
       <div id="uploadBox" class="upload-box hidden">
         <div class="upload-info">
-          <span id="uploadName">正在添加…</span>
-          <button class="btn tiny" id="uploadCancel">取消</button>
+          <span id="uploadName" data-i18n="waitUpload">正在添加…</span>
+          <button class="btn tiny" id="uploadCancel" data-i18n="cancel">取消</button>
         </div>
         <div class="bar"><div class="bar-fill" id="uploadBar" style="width:0%"></div></div>
       </div>
     </div>
 
     <div class="section-head">
-      <h2>进行中</h2>
+      <h2 data-i18n="sectionActive">进行中</h2>
       <span class="muted" id="activeCount"></span>
     </div>
     <div id="taskList" class="list"></div>
@@ -93,11 +93,11 @@
   <!-- ============ 历史 ============ -->
   <section id="view-history" class="view">
     <div class="section-head">
-      <h2>已完成</h2>
+      <h2 data-i18n="sectionDone">已完成</h2>
       <div class="head-actions">
         <span class="muted" id="historyCount"></span>
         <button class="btn ghost tiny" id="openDocsBtn">
-          <svg><use href="#i-folder"/></svg><span>输出文件夹</span>
+          <svg><use href="#i-folder"/></svg><span data-i18n="openFolderBtn">输出文件夹</span>
         </button>
       </div>
     </div>
@@ -108,15 +108,29 @@
   <section id="view-settings" class="view">
     <div class="card">
       <div class="card-head">
-        <h3>运行模式</h3>
-        <span class="hint">选一个即可，细节自动决定</span>
+        <h3 data-i18n="language_ui">界面语言</h3>
+        <span class="hint" data-i18n="language_ui_hint">立即生效，也可跟随系统</span>
       </div>
       <div class="row">
-        <label>模式</label>
+        <label for="setUiLang" data-i18n="uiLangLabel">语言</label>
+        <select id="setUiLang">
+          <option value="zh">简体中文</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h3 data-i18n="modeTitle">运行模式</h3>
+        <span class="hint" data-i18n="modeHint">选一个即可，细节自动决定</span>
+      </div>
+      <div class="row">
+        <label data-i18n="modeLabel">模式</label>
         <select id="setMode">
-          <option value="speed">速度 · 快，少量校对</option>
-          <option value="balanced">均衡 · 推荐日常</option>
-          <option value="quality">质量 · 最准，含全片字幕核对</option>
+          <option value="speed" data-i18n="modeSpeed">速度 · 快，少量校对</option>
+          <option value="balanced" data-i18n="modeBalanced">均衡 · 推荐日常</option>
+          <option value="quality" data-i18n="modeQuality">质量 · 最准，含全片字幕核对</option>
         </select>
       </div>
       <div class="hw-box" id="planBox">—</div>
@@ -124,132 +138,132 @@
 
     <details class="card advanced">
       <summary class="card-head" style="cursor:pointer">
-        <h3>高级设置</h3>
-        <span class="hint">不改也能正常用</span>
+        <h3 data-i18n="advanced">高级设置</h3>
+        <span class="hint" data-i18n="advancedHint">不改也能正常用</span>
       </summary>
       <div class="row">
-        <label for="setTier">模型档位</label>
+        <label for="setTier" data-i18n="tier">模型档位</label>
         <select id="setTier">
-          <option value="auto">自动（按电脑性能）</option>
-          <option value="large-v3">large-v3 · 最准</option>
-          <option value="distil-large-v3">distil-large-v3 · 准且快</option>
-          <option value="medium">medium · 均衡</option>
-          <option value="small">small · 快</option>
-          <option value="tiny">tiny · 极速</option>
+          <option value="auto" data-i18n="tierAuto">自动（按电脑性能）</option>
+          <option value="large-v3" data-i18n="tierLarge">large-v3 · 最准</option>
+          <option value="distil-large-v3" data-i18n="tierDistil">distil-large-v3 · 准且快</option>
+          <option value="medium" data-i18n="tierMedium">medium · 均衡</option>
+          <option value="small" data-i18n="tierSmall">small · 快</option>
+          <option value="tiny" data-i18n="tierTiny">tiny · 极速</option>
         </select>
       </div>
       <div class="row">
-        <label for="setScene">素材类型</label>
+        <label for="setScene" data-i18n="scene">素材类型</label>
         <select id="setScene">
-          <option value="auto">自动（按通用参数）</option>
-          <option value="meeting">会议 / 多人讨论</option>
-          <option value="lecture">讲课 / 讲座</option>
-          <option value="interview">采访 / 对话</option>
-          <option value="noisy">嘈杂 / 远场</option>
+          <option value="auto" data-i18n="sceneAuto">自动（按通用参数）</option>
+          <option value="meeting" data-i18n="sceneMeeting">会议 / 多人讨论</option>
+          <option value="lecture" data-i18n="sceneLecture">讲课 / 讲座</option>
+          <option value="interview" data-i18n="sceneInterview">采访 / 对话</option>
+          <option value="noisy" data-i18n="sceneNoisy">嘈杂 / 远场</option>
         </select>
       </div>
       <div class="row">
-        <label for="setDevice">加速方式</label>
+        <label for="setDevice" data-i18n="device">加速方式</label>
         <select id="setDevice">
-          <option value="auto">自动（有显卡就用显卡）</option>
-          <option value="cuda">仅 GPU（NVIDIA）</option>
-          <option value="cpu">仅 CPU</option>
+          <option value="auto" data-i18n="deviceAuto">自动（有显卡就用显卡）</option>
+          <option value="cuda" data-i18n="deviceCuda">仅 GPU（NVIDIA）</option>
+          <option value="cpu" data-i18n="deviceCpu">仅 CPU</option>
         </select>
       </div>
       <div class="row">
-        <label for="setLang">语言</label>
+        <label for="setLang" data-i18n="language">语言</label>
         <select id="setLang">
-          <option value="zh">中文</option>
-          <option value="en">英文</option>
-          <option value="ja">日文</option>
-          <option value="ko">韩文</option>
-          <option value="auto">自动检测</option>
+          <option value="zh" data-i18n="langZh">中文</option>
+          <option value="en" data-i18n="langEn">英文</option>
+          <option value="ja" data-i18n="langJa">日文</option>
+          <option value="ko" data-i18n="langKo">韩文</option>
+          <option value="auto" data-i18n="langAuto">自动检测</option>
         </select>
       </div>
       <div class="row column">
-        <label for="setHotwords">热词表</label>
-        <textarea id="setHotwords" rows="3" placeholder="人名、专业术语，每行一个&#10;例：李华&#10;Transformer"></textarea>
+        <label for="setHotwords" data-i18n="hotwords">热词表</label>
+        <textarea id="setHotwords" rows="3" data-i18n-placeholder="hotwordsPh" placeholder="人名、专业术语，每行一个&#10;例：李华&#10;Transformer"></textarea>
       </div>
       <div class="hw-box" id="hwBox"></div>
     </div>
 
     <div class="card">
       <div class="card-head">
-        <h3>AI 增强</h3>
-        <span class="hint">需要配置 API Key，不配置也能正常转写</span>
+        <h3 data-i18n="cardAI">AI 增强</h3>
+        <span class="hint" data-i18n="aiHint">需要配置 API Key，不配置也能正常转写</span>
       </div>
       <div class="row">
-        <label for="setProvider">服务商</label>
+        <label for="setProvider" data-i18n="provider">服务商</label>
         <select id="setProvider">
           <option value="deepseek">DeepSeek</option>
           <option value="openai">OpenAI</option>
-          <option value="custom">自定义</option>
+          <option value="custom" data-i18n="providerCustom">自定义</option>
         </select>
       </div>
       <div class="row">
-        <label for="setBaseUrl">接口地址</label>
+        <label for="setBaseUrl" data-i18n="baseUrl">接口地址</label>
         <input id="setBaseUrl" placeholder="https://api.deepseek.com/v1">
       </div>
       <div class="row">
-        <label for="setApiKey">API Key</label>
+        <label for="setApiKey" data-i18n="apiKey">API Key</label>
         <input id="setApiKey" type="password" placeholder="sk-…" autocomplete="off">
       </div>
       <div class="row">
-        <label for="setModel">模型</label>
+        <label for="setModel" data-i18n="model">模型</label>
         <input id="setModel" placeholder="deepseek-chat">
       </div>
       <div class="row toggle-row">
         <div>
-          <div class="toggle-title">智能校对</div>
-          <div class="toggle-desc">修正同音错字、补标点、统一术语</div>
+          <div class="toggle-title" data-i18n="proofread">智能校对</div>
+          <div class="toggle-desc" data-i18n="proofreadDesc">修正同音错字、补标点、统一术语</div>
         </div>
         <label class="switch"><input type="checkbox" id="setProofread"><span></span></label>
       </div>
       <div class="row toggle-row">
         <div>
-          <div class="toggle-title">生成总结</div>
-          <div class="toggle-desc">摘要、要点、详解、行动项</div>
+          <div class="toggle-title" data-i18n="summary">生成总结</div>
+          <div class="toggle-desc" data-i18n="summaryDesc">摘要、要点、详解、行动项</div>
         </div>
         <label class="switch"><input type="checkbox" id="setSummary"><span></span></label>
       </div>
       <div class="row toggle-row">
         <div>
-          <div class="toggle-title">画面字幕核对</div>
-          <div class="toggle-desc">抽帧 OCR，用画面里烧录的字幕复核（需 rapidocr）</div>
+          <div class="toggle-title" data-i18n="verify">画面字幕核对</div>
+          <div class="toggle-desc" data-i18n="verifyDesc">抽帧 OCR，用画面里烧录的字幕复核（需 rapidocr）</div>
         </div>
-        <select id="setVerify" style="flex:none;width:150px">
-          <option value="off">关闭</option>
-          <option value="doubt">仅存疑片段</option>
-          <option value="sample">存疑 + 全片抽样</option>
+        <select id="setVerify" style="flex:none;width:170px">
+          <option value="off" data-i18n="verifyOff">关闭</option>
+          <option value="doubt" data-i18n="verifyDoubt">仅存疑片段</option>
+          <option value="sample" data-i18n="verifySample">存疑 + 全片抽样</option>
         </select>
       </div>
     </div>
 
     <div class="card">
-      <div class="card-head"><h3>输出</h3></div>
+      <div class="card-head"><h3 data-i18n="cardOutput">输出</h3></div>
       <div class="row toggle-row">
         <div>
-          <div class="toggle-title">按内容关键词命名</div>
-          <div class="toggle-desc">转写完成后从正文提取关键词，重命名输出文件夹与文档</div>
+          <div class="toggle-title" data-i18n="rename">按内容关键词命名</div>
+          <div class="toggle-desc" data-i18n="renameDesc">转写完成后从正文提取关键词，重命名输出文件夹与文档</div>
         </div>
         <label class="switch"><input type="checkbox" id="setRename"><span></span></label>
       </div>
       <div class="row toggle-row">
         <div>
-          <div class="toggle-title">保留源视频与录音</div>
-          <div class="toggle-desc">关闭后转写完成即删除源文件，只保留文档与字幕</div>
+          <div class="toggle-title" data-i18n="keepSource">保留源视频与录音</div>
+          <div class="toggle-desc" data-i18n="keepSourceDesc">关闭后转写完成即删除源文件，只保留文档与字幕</div>
         </div>
         <label class="switch"><input type="checkbox" id="setKeepSource"><span></span></label>
       </div>
       <div class="row">
-        <label>工作目录</label>
-        <input id="setWorkRoot" placeholder="默认：用户数据目录">
+        <label data-i18n="workRoot">工作目录</label>
+        <input id="setWorkRoot" data-i18n-placeholder="workRootPh" placeholder="默认：用户数据目录">
       </div>
       <div class="row">
-        <label>当前目录</label>
+        <label data-i18n="currentDir">当前目录</label>
         <div class="path-line">
           <code id="rootPath">—</code>
-          <button class="btn ghost tiny" id="openRootBtn"><svg><use href="#i-folder"/></svg><span>打开</span></button>
+          <button class="btn ghost tiny" id="openRootBtn"><svg><use href="#i-folder"/></svg><span data-i18n="open">打开</span></button>
         </div>
       </div>
     </div>
@@ -257,7 +271,7 @@
     </details>
 
     <div class="settings-actions">
-      <button class="btn primary" id="saveSettings">保存设置</button>
+      <button class="btn primary" id="saveSettings" data-i18n="save">保存设置</button>
       <span class="muted" id="settingsHint"></span>
     </div>
   </section>
@@ -269,21 +283,21 @@
 <div id="donateModal" class="modal hidden">
   <div class="modal-box donate-box">
     <div class="modal-head">
-      <span>支持一下</span>
+      <span data-i18n="donateTitle">支持一下</span>
       <button class="icon-btn" id="donateClose"><svg><use href="#i-x"/></svg></button>
     </div>
     <div class="donate-body">
       <div class="donate-icon"><svg><use href="#i-coffee"/></svg></div>
-      <p class="donate-title">如果它帮你省下了时间</p>
-      <p class="donate-sub">转写助手一直免费、离线运行。一杯咖啡，就是对这个项目的支持。</p>
+      <p class="donate-title" data-i18n="donateTitle2">如果它帮你省下了时间</p>
+      <p class="donate-sub" data-i18n="donateSub">转写助手一直免费、离线运行。一杯咖啡，就是对这个项目的支持。</p>
       <div class="qr-wrap">
         <img id="donateQr" alt="收款码" src="/donate.png"
              onerror="this.style.display='none';document.getElementById('qrHint').style.display='block'">
         <div id="qrHint" class="qr-hint" style="display:none">
-          收款码待放入<br><code>frontend/donate.png</code>
+          <span data-i18n="qrHint">收款码待放入</span><br><code>frontend/donate.png</code>
         </div>
       </div>
-      <p class="donate-foot">感谢你的支持 ♥</p>
+      <p class="donate-foot" data-i18n="donateFoot">感谢你的支持 ♥</p>
     </div>
   </div>
 </div>
@@ -292,7 +306,7 @@
 <div id="logModal" class="modal hidden">
   <div class="modal-box wide">
     <div class="modal-head">
-      <span>运行日志</span>
+      <span data-i18n="logTitle">运行日志</span>
       <button class="icon-btn" id="logClose"><svg><use href="#i-x"/></svg></button>
     </div>
     <pre class="log-pre" id="logText">加载中…</pre>
@@ -303,7 +317,7 @@
 <div id="playerModal" class="modal hidden">
   <div class="modal-box">
     <div class="modal-head">
-      <span>存疑片段试听</span>
+      <span data-i18n="doubtTitle">存疑片段试听</span>
       <button class="icon-btn" id="playerClose"><svg><use href="#i-x"/></svg></button>
     </div>
     <div class="doubt-desc" id="doubtDesc"></div>
@@ -311,6 +325,7 @@
   </div>
 </div>
 
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

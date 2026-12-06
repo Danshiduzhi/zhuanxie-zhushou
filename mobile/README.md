@@ -1,4 +1,4 @@
-# 手机端（PWA）说明
+# Scribe 手机端（PWA）说明
 
 ## 这是什么
 
@@ -16,10 +16,10 @@ PWA 需要 HTTPS 或 localhost。三种办法：
 
 ### 方案 A：GitHub Pages（推荐，免费）
 
-1. 在 GitHub 新建仓库（例如 `zhuanxie-mobile`）
+1. 在 GitHub 新建仓库（例如 `scribe-mobile`）
 2. 把本文件夹 `mobile/` 里的文件推到仓库根目录
 3. 仓库 Settings → Pages → Source 选 `main` 分支根目录 → 保存
-4. 等 1 分钟，得到 `https://<用户名>.github.io/zhuanxie-mobile/`
+4. 等 1 分钟，得到 `https://<用户名>.github.io/scribe-mobile/`
 
 手机打开这个网址：
 
@@ -43,7 +43,7 @@ python -m http.server 8900
 
 ## 配置
 
-左上角齿轮 → 填语音识别服务：
+左上角齿轮 → 界面语言（简体中文 / English）→ 填语音识别服务：
 
 | 服务商 | 接口地址 | 模型 |
 |---|---|---|

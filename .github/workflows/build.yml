@@ -1,7 +1,7 @@
-# 转写助手 自动构建: Windows + macOS (Intel & Apple Silicon)
+# Scribe (转写助手) 自动构建: Windows + macOS (Intel & Apple Silicon)
 # 用法: 代码推送到 GitHub 后, 在 Actions 页点 "Run workflow" 手动触发,
 #       或推送时自动触发。构建产物在每次运行的 Artifacts 里下载。
-name: 构建发布包
+name: Build Scribe
 
 on:
   workflow_dispatch:
@@ -22,12 +22,12 @@ jobs:
           choco install ffmpeg -y
       - name: 打包
         run: |
-          python -m PyInstaller --noconfirm --onedir --windowed --name "转写助手" --add-data "frontend;frontend" --collect-all ctranslate2 --collect-all nvidia.cublas --collect-data faster_whisper --hidden-import flask app.py
-          Copy-Item (Get-Command ffmpeg).Source "dist/转写助手/ffmpeg.exe"
+          python -m PyInstaller --noconfirm --onedir --windowed --name "Scribe" --add-data "frontend;frontend" --collect-all ctranslate2 --collect-all nvidia.cublas --collect-data faster_whisper --hidden-import flask app.py
+          Copy-Item (Get-Command ffmpeg).Source "dist/Scribe/ffmpeg.exe"
       - uses: actions/upload-artifact@v4
         with:
-          name: 转写助手-windows
-          path: dist/转写助手
+          name: Scribe-windows
+          path: dist/Scribe
 
   build-macos:
     strategy:
@@ -51,9 +51,9 @@ jobs:
         run: brew install ffmpeg
       - name: 打包
         run: |
-          python -m PyInstaller --noconfirm --onedir --windowed --name "转写助手" --add-data "frontend:frontend" --collect-all ctranslate2 --collect-data faster_whisper --hidden-import flask app.py
-          cp "$(which ffmpeg)" "dist/转写助手/ffmpeg"
+          python -m PyInstaller --noconfirm --onedir --windowed --name "Scribe" --add-data "frontend:frontend" --collect-all ctranslate2 --collect-data faster_whisper --hidden-import flask app.py
+          cp "$(which ffmpeg)" "dist/Scribe/ffmpeg"
       - uses: actions/upload-artifact@v4
         with:
-          name: 转写助手-${{ matrix.name }}
-          path: dist/转写助手
+          name: Scribe-${{ matrix.name }}
+          path: dist/Scribe

@@ -65,13 +65,13 @@ def main():
     if not files:
         raise SystemExit("没有可打包的文件")
 
-    name = args.name or f"转写助手_v{__version__}_源码工程"
+    name = args.name or f"Scribe_v{__version__}_源码工程"
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     zip_path = out_dir / f"{name}.zip"
 
     manifest_lines = [
-        f"项目: 转写助手 (Transcription Assistant)",
+        f"项目: Scribe (转写助手, Transcription Assistant)",
         f"版本: v{__version__}",
         f"提交: {git_rev()}",
         f"打包时间: {time.strftime('%Y-%m-%d %H:%M:%S')}",

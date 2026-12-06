@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 转写助手 Android APK 构建（不依赖 Gradle / Android Studio）
+# Scribe (转写助手) Android APK 构建（不依赖 Gradle / Android Studio）
 # 说明: aapt2 在 Windows 下无法处理含中文的路径, 因此先把工程复制到纯英文暂存目录再构建
 set -e
 
@@ -39,7 +39,7 @@ echo "[2/6] 链接 APK"
   --java "$OUT/gen" \
   --min-sdk-version 24 \
   --target-sdk-version 34 \
-  --version-code 2 --version-name 2.0 \
+  --version-code 3 --version-name 2.3 \
   "$OUT/compiled/res.zip"
 
 echo "[3/6] 编译 Java"
@@ -76,9 +76,9 @@ mkdir -p "$DIST"
 TMPAPK="$STAGE/zx.apk"
 "$BT/apksigner.bat" sign --ks "$KS" --ks-pass pass:android --key-pass pass:android \
   --out "$TMPAPK" "$OUT/app-aligned.apk"
-cp "$TMPAPK" "$DIST/转写助手_Android_v2.0.apk"
+cp "$TMPAPK" "$DIST/Scribe_Android_v2.3.apk"
 
 echo "--- 校验 ---"
 "$BT/apksigner.bat" verify --print-certs "$TMPAPK" | head -3
-ls -lh "$DIST/转写助手_Android_v2.0.apk"
+ls -lh "$DIST/Scribe_Android_v2.3.apk"
 echo "完成"

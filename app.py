@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""转写助手 入口
+"""Scribe (转写助手) 入口
 
 用法:
   python app.py                  # 打开软件窗口 (优先 pywebview 原生窗口, 失败则浏览器)
@@ -105,7 +105,7 @@ def default_worker_count(server_mode: bool) -> int:
 
 
 def main():
-    ap = argparse.ArgumentParser(description="转写助手")
+    ap = argparse.ArgumentParser(description="Scribe")
     ap.add_argument("--no-window", action="store_true", help="只启动本地服务, 不开窗口")
     ap.add_argument("--port", type=int, default=0)
     ap.add_argument("--data-dir", default="")
@@ -191,7 +191,7 @@ def main():
         pass
 
     if args.no_window:
-        print(f"转写助手服务已启动: {url}")
+        print(f"Scribe 服务已启动: {url}")
         try:
             threading.Event().wait()
         except KeyboardInterrupt:
@@ -267,7 +267,7 @@ def main():
 
     try:
         webview.create_window(
-            "转写助手", url + (f"#{args.view}" if args.view else ""),
+            "Scribe", url + (f"#{args.view}" if args.view else ""),
             js_api=Api(), width=1160, height=800,
             min_size=(940, 620), text_select=True,
             background_color="#f5f5f7")

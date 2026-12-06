@@ -115,8 +115,9 @@ def main():
         check("产出目录存在", bool(outs.get("folder")) and Path(outs["folder"]).is_dir())
 
         print("\n[取消流程]")
-        # 处理变快后短音频可能在取消前就结束; 没给长文件就现场生成一段 10 分钟音频,
-        # 保证取消能稳定落在"运行中"
+        # 处理变快后短音频可能在取消前就结束; 没给长文件就现场生成一段 3 分钟音频,
+        # 保证取消能稳定落在"运行中"。批量推理按批吐结果, 取消在批边界生效,
+        # 3 分钟音频的首批结果通常 1 分钟内到达, 轮询留到 180 秒兼容 CPU。
         long_audio = Path(sys.argv[2]) if len(sys.argv) > 2 else None
         cancel_wait = 4.0
         if long_audio and long_audio.exists():
@@ -127,7 +128,7 @@ def main():
             try:
                 subprocess.run(
                     [ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
-                     "-stream_loop", "60", "-i", str(AUDIO), "-t", "600",
+                     "-stream_loop", "60", "-i", str(AUDIO), "-t", "180",
                      "-ac", "1", "-ar", "16000", str(cancel_src)],
                     check=True, stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL)
@@ -139,7 +140,7 @@ def main():
         time.sleep(cancel_wait)
         http(f"/api/tasks/{tid2}/cancel", {}, token)
         canceled = False
-        for _ in range(60):
+        for _ in range(180):
             st = http("/api/state", token=token)
             t2 = next(x for x in st["tasks"] if x["id"] == tid2)
             if t2["status"] in ("canceled", "done", "failed"):

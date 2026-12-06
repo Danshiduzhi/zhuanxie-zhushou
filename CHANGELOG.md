@@ -6,6 +6,40 @@
 
 ---
 
+## v2.3 — 2026-12-05
+
+**改名 + 双语**：产品名改为 Scribe（保留中文名「转写助手」），界面与安装器支持中英双语。
+
+### 新增
+- **界面语言切换**：设置页可选 简体中文 / English，立即生效，记忆在本地
+  - 首次启动按 `navigator.language` 自动判断
+  - 任务阶段、状态、计划说明、按钮、提示、硬件信息全部随语言切换
+  - 手机端标题与品牌同步改为 Scribe
+- **双语安装器**：Inno Setup 增加 English / 简体中文，语言自动检测，任务与组件说明走 `[CustomMessages]`
+- `/api/plan?mode=` 预览接口：切模式时按当前硬件即时给出计划，不落盘
+
+### 变更
+- 可执行文件 `转写助手.exe` → `Scribe.exe`；安装包 `Scribe_Setup_2.3.exe`
+- 默认安装目录 `%LOCALAPPDATA%\Programs\Scribe`；数据目录 `%LOCALAPPDATA%\Scribe`
+- **旧数据目录自动迁移**：首次启动把 `转写助手` 改名为 `Scribe`（跨卷时退回复制）；Linux/macOS 同样处理
+- 打包配置 `Scribe.spec`、安装脚本 `installer/scribe.iss` / `scribe_slim.iss`
+- README、使用说明、DEPLOY、CI 工作流全部同步新名
+- 手机端 PWA 同步双语：设置抽屉可切换语言，标题与品牌改为 Scribe
+
+### 修复
+- 批量推理期间取消只在整段音频跑完后才生效；现在每批结果之间检查取消标记，
+  进度停在「正在取消（等本批转写结束）」后于批边界结束
+- E2E 取消用例改用 3 分钟音频、轮询放宽到 180 秒，兼容 CPU 与 GPU 速度差异
+
+### 技术细节
+- `frontend/i18n.js`：`I18N` 字典 + `data-i18n` / `data-i18n-placeholder` / `data-i18n-title`
+  - `tf()` 支持 `{n}` 占位符
+  - 后端阶段名（中文）经 `STAGE_EN` 映射，后端无需改协议
+- `backend/server.py` 增加 `/i18n.js` 静态路由与 `/api/plan` 预览
+- 安装器排除项、快捷方式、卸载显示名同步英文名
+
+---
+
 ## v2.2 — 2026-12-05
 
 一次**结构收敛**：功能没增加，把散掉的参数与流程收回来。

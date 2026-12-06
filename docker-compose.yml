@@ -1,4 +1,4 @@
-# 转写助手 · 服务器模式
+# Scribe · 服务器模式
 #
 # 用法:
 #   cp .env.example .env      # 改 ZX_TOKEN

@@ -5,7 +5,7 @@ setlocal
 cd /d "%~dp0.."
 
 echo [1/4] PyInstaller 打包...
-python -m PyInstaller --noconfirm 转写助手.spec
+python -m PyInstaller --noconfirm Scribe.spec
 if errorlevel 1 goto :fail
 
 echo [2/4] 复制 ffmpeg...
@@ -14,7 +14,7 @@ if errorlevel 1 (
     echo    未找到 ffmpeg，跳过（运行时会用系统 PATH 里的）
 ) else (
     for /f "delims=" %%i in ('where ffmpeg') do (
-        copy /Y "%%i" "dist\转写助手\ffmpeg.exe" >nul
+        copy /Y "%%i" "dist\Scribe\ffmpeg.exe" >nul
         goto :copied
     )
     :copied
@@ -23,8 +23,8 @@ if errorlevel 1 (
 
 echo [3/4] 准备模型目录...
 if exist "models\large-v3\model.bin" (
-    if not exist "dist\转写助手\models" mkdir "dist\转写助手\models"
-    robocopy "models" "dist\转写助手\models" /E /NFL /NDL /NJH /NJS /NC /NS >nul
+    if not exist "dist\Scribe\models" mkdir "dist\Scribe\models"
+    robocopy "models" "dist\Scribe\models" /E /NFL /NDL /NJH /NJS /NC /NS >nul
     echo    模型已复制
 ) else (
     echo    本地没有 models\large-v3，安装包将不含离线模型
@@ -37,11 +37,11 @@ if not exist "%ISCC%" (
     echo    未找到 Inno Setup 7，请先安装 https://jrsoftware.org/isdl.php
     goto :fail
 )
-"%ISCC%" "installer\zhuanxie.iss"
+"%ISCC%" "installer\scribe.iss"
 if errorlevel 1 goto :fail
 
 echo.
-echo 完成: dist\转写助手_Setup_2.0.exe
+echo 完成: dist\Scribe_Setup_2.3.exe
 exit /b 0
 
 :fail

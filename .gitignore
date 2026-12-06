@@ -1,8 +1,10 @@
 # 构建产物
 build/
+build_*/
 dist/
 dist_*/
 release/
+installer/_build_*.iss
 
 # 运行时数据(含用户隐私与音视频素材)
 01_视频/
